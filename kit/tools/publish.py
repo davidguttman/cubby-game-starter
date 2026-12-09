@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only proof that what is hosted is this release. Changes nothing anywhere.
 
-    python3 kit/tools/publish.py verify --base-url https://name.cubbyarcade.com [--base-url ...] [--wait 300] [--again 300]
+    python3 kit/tools/publish.py verify --base-url https://you.github.io/your-repo/ [--base-url ...] [--wait 300] [--again 300]
 
 For each address:
   the stable manifest at /arcade/manifest.json and every file it names: same size, same SHA-256
@@ -50,6 +50,11 @@ def fetch(url):
         return response.read(256 * 1024 * 1024), {key.lower(): value for key, value in response.headers.items()}
 
 
+# Addresses served without Cache-Control: no-transform. Matching bytes prove nothing was rewritten this time, so this
+# is a warning, not a failure: some hosts (GitHub Pages) can't set the header and don't rewrite pictures.
+TRANSFORMABLE = []
+
+
 def fetch_exact(url, expected, headers=False):
     content, got = fetch(url)
     if len(content) != len(expected) or hashlib.sha256(content).digest() != hashlib.sha256(expected).digest():
@@ -58,7 +63,7 @@ def fetch_exact(url, expected, headers=False):
         if got.get('access-control-allow-origin') != '*':
             raise ValueError('No Access-Control-Allow-Origin: * on ' + url + ' (the store cannot install from this host; apply hosting.toml)')
         if 'no-transform' not in got.get('cache-control', ''):
-            raise ValueError('No Cache-Control: no-transform on ' + url + ' (the host may rewrite pictures; apply hosting.toml)')
+            TRANSFORMABLE.append(url)
     return got
 
 
@@ -96,12 +101,13 @@ def verify(base, root=release.ROOT):
     for name, metadata in stable['files'].items():
         url = release.cubby_manifest.resolve_url(metadata['url'], base + 'arcade/manifest.json')
         fetch_exact(url, release.read_regular(folder / 'files', name), headers=True)
-    lines.append(f'ok     {base}: stable manifest is {value}; its {len(stable["files"])} files match by size and SHA-256, each readable from any site and marked no-transform')
-    for kind in release.VIDEOS:
+    lines.append(f'ok     {base}: stable manifest is {value}; its {len(stable["files"])} files match by size and SHA-256, each readable from any site')
+    for kind in (release.VIDEOS if uploads else ()):
         if live.get(kind) != uploads[kind]['url']:
             raise ValueError(f'The live manifest names {live.get(kind)!r} as its {kind}, not {uploads[kind]["url"]}')
         fetch_video(live[kind], uploads[kind])
-    lines.append(f'ok     {base}: the manifest\'s promo and card answer 200 with the bytes uploaded: {live["promo"]} {live["card"]}')
+    if uploads:
+        lines.append(f'ok     {base}: the manifest\'s promo and card answer 200 with the bytes uploaded: {live["promo"]} {live["card"]}')
     fetch_exact(base + f'releases/{value}/manifest.json', (folder / 'manifest.json').read_bytes(), headers=True)
     for name in release.DISCOVERY:
         fetch_exact(base + 'discovery/' + name, (folder / 'files' / name).read_bytes(), headers=True)
@@ -115,6 +121,8 @@ def verify(base, root=release.ROOT):
     if listing:
         fetch_exact(base + 'feed.json', listing, headers=True)
         lines.append(f'ok     {base}: feed.json is this game\'s listing, readable from any site')
+    if TRANSFORMABLE:
+        lines.append(f'warn   {base}: {len(set(TRANSFORMABLE))} files have no Cache-Control: no-transform. The bytes match now; a host that recompresses pictures would break installs (GitHub Pages does not)')
     return lines
 
 

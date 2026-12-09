@@ -104,6 +104,9 @@ python3 kit/tools/release.py build      dist/site: the page, every release, /arc
   `you.github.io/your-repo`. Pages can't take custom headers, but its defaults are enough for Cubby; a new
   release can take up to 10 minutes to show.
 - The feed must answer 200 with the JSON directly. Cubby doesn't follow redirects, so use the exact address.
+- Prove the host serves this release, byte for byte, before you hand over the feed:
+  `python3 kit/tools/publish.py verify --base-url https://<your address>/ --wait 300`. It checks every file's
+  size and hash, the feed, and the headers the store needs.
 - `https://<your address>/feed.json` is the game's feed. Give that URL to your user: on their Cubby they add
   it under **Game feeds** for a player, and the game appears in that player's store.
 

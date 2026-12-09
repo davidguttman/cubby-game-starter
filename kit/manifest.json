@@ -69,7 +69,7 @@
     "kit/title.js": "bb05a5302e7ee111b0a25858c196a93a67193c730f276161e11b396b1fe73036",
     "kit/toml.js": "c0b2b5c93b72fa83ac712d01e9a182b7f56a04df11fbfcb2f617165958cd3818",
     "kit/tools/cubby_manifest.py": "f49fbd0e69d8f9e2d17689454e0d0851cf9484575b58417b84b138afefa860d4",
-    "kit/tools/publish.py": "f384ebc2d059633388afe0709f5b7746ba42bba6791f66dee20e415b4439f076",
+    "kit/tools/publish.py": "4d638b94aa8bca0a6d37e5a68ec1a904228ed5a27670240d2ed150b6b9deb344",
     "kit/tools/release.py": "a26ea4c1d8fd60f740735c57d5272bf23f981dcf0a963edb1311293565ca7bab",
     "play.html": "27d1c2f88d4a2e3e602a0786bb98e2f5ee24bd16c0a8289933bb65237f4a183e"
   }
