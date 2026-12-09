@@ -58,7 +58,7 @@
     "kit/tests/play.test.js": "b70c9e4fc5665d561cfb214117b1175c1ebd38340d3efaeb133a17b3442c9415",
     "kit/tests/png.js": "16b58493f0401658342400151e17583add9fd57e5767e74af1194d917ae64dfe",
     "kit/tests/records.test.js": "3086b214e167b5c6ed309b41573329e59940b38a36911febe299d8e1ab121887",
-    "kit/tests/release.test.js": "ada244f63dad0fefab5e35e6346658e52ce94ffe1238588a2f45d50192657af7",
+    "kit/tests/release.test.js": "06616b816bd16bd74a33b28d306300f268cbe66c4f7ec3af277669e977d86f87",
     "kit/tests/sims.js": "be84751ed16df3fd2f430d7f7c399353e818891006d94997efb57ede1f0f4785",
     "kit/tests/sims.test.js": "79de13daa41897c06b4d9f5627b75735f73599de340c030ba0fb17e1ccda4431",
     "kit/tests/sound.test.js": "678190a9e14f6a6b5dd841062d01b22bbea4fe6d2de41425b93ca99e5af726a4",
@@ -67,10 +67,10 @@
     "kit/tests/stub.js": "eb2a2020513b5a7582faa16bbffcd4da2718d9d0cfb9bace394fd2404a365a48",
     "kit/tests/tells.test.js": "5d42867a42ce77dbdf98f94d873288a695577947c18e22dd66993ba21a74aac9",
     "kit/title.js": "bb05a5302e7ee111b0a25858c196a93a67193c730f276161e11b396b1fe73036",
-    "kit/toml.js": "a91a6de4c54b53710952bae4f84ba5d1269ffafe8558ffc78e8284534d758367",
+    "kit/toml.js": "c0b2b5c93b72fa83ac712d01e9a182b7f56a04df11fbfcb2f617165958cd3818",
     "kit/tools/cubby_manifest.py": "f49fbd0e69d8f9e2d17689454e0d0851cf9484575b58417b84b138afefa860d4",
     "kit/tools/publish.py": "f384ebc2d059633388afe0709f5b7746ba42bba6791f66dee20e415b4439f076",
-    "kit/tools/release.py": "9d12b049b89365b50417baf8ecf4f00d48cee745f87c6ad8957e0a37405d1836",
+    "kit/tools/release.py": "a26ea4c1d8fd60f740735c57d5272bf23f981dcf0a963edb1311293565ca7bab",
     "play.html": "27d1c2f88d4a2e3e602a0786bb98e2f5ee24bd16c0a8289933bb65237f4a183e"
   }
 }

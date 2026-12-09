@@ -1,0 +1,44 @@
+# Publishes dist/site to GitHub Pages on every push to main, once there is a release in releases/.
+# Turn it on once: repository Settings → Pages → Source: GitHub Actions. Using another host instead?
+# Delete this file and give that host the build command, publish folder and header rules in hosting.toml.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: released
+        # Nothing to publish until the first `python3 kit/tools/release.py prepare` is committed.
+        run: if ls releases/*/manifest.json >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "No release yet: nothing to publish"; fi
+      - if: steps.released.outputs.yes == '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: steps.released.outputs.yes == '1'
+        run: node --test
+      - if: steps.released.outputs.yes == '1'
+        name: Build the site (refuses a release whose files changed without a new version)
+        run: python3 kit/tools/release.py build
+      - if: steps.released.outputs.yes == '1'
+        uses: actions/configure-pages@v5
+      - if: steps.released.outputs.yes == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+      - if: steps.released.outputs.yes == '1'
+        id: deployment
+        uses: actions/deploy-pages@v4

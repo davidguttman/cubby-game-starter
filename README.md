@@ -92,10 +92,18 @@ python3 kit/tools/release.py build      dist/site: the page, every release, /arc
 
 - Raise `VERSION` (and the constant in `src/game.js`) for every release. A released version never changes:
   `build` refuses changed bytes with no new version. Commit `releases/`.
-- `art/trailer.webm` is the store's attract video: 4:3, about 30 seconds of real play with sound, ending on the
-  title. `index.html?bot&capture` records one.
+- `art/trailer.webm` is the store's attract video: 4:3 (640 by 480), 25 to 40 seconds of real play with the
+  music under it, ending on the title. `trailer.json` is the sample's shot list: a hook (the core action, about
+  4 s), the same action a few more times, one shot per new place or surprise, the best moment short of the
+  ending, then the title. Cuts of about 4 s, never two in a row from the same place. Record each shot from its
+  password with `index.html?bot&capture#word`, or drive the page yourself while capturing.
 - Serve `dist/site` from any static HTTPS host with the header rules in `hosting.toml`; the store cannot install
   the game without them. Put your address in `hostnames` there: it becomes the feed's address.
+- **GitHub Pages** works with no setup beyond one switch: Settings → Pages → Source: GitHub Actions. Then
+  `.github/workflows/pages.yml` builds and publishes on every push once `releases/` exists, and the address is
+  `you.github.io/your-repo`. Pages can't take custom headers, but its defaults are enough for Cubby; a new
+  release can take up to 10 minutes to show.
+- The feed must answer 200 with the JSON directly. Cubby doesn't follow redirects, so use the exact address.
 - `https://<your address>/feed.json` is the game's feed. Give that URL to your user: on their Cubby they add
   it under **Game feeds** for a player, and the game appears in that player's store.
 
@@ -106,4 +114,4 @@ Messages inside `kit/` name the commands of the tool it comes from: for `kit ins
 
 ## License
 
-MIT (see `LICENSE`). The sample's art and name are examples: replace them with your own.
+MIT (see `LICENSE`). The sample's art, music and name are examples: replace them with your own.

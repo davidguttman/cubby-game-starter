@@ -1,0 +1,86 @@
+{
+ "music": "title",
+ "title": 3.5,
+ "says": {
+  "do": "Press A to light the lanterns along a path one by one, and for the last one press the side a firefly showed you.",
+  "goal": "To light all three lanterns."
+ },
+ "shots": [
+  {
+   "name": "A lights the first lantern, then the middle one",
+   "beat": "hook",
+   "answers": "do",
+   "word": "one",
+   "seconds": 4,
+   "moves": [
+    "wait:36",
+    "a",
+    "wait:75",
+    "a",
+    "wait:80"
+   ]
+  },
+  {
+   "name": "a wrong button shakes the lanterns; A lights the middle one",
+   "beat": "rule",
+   "answers": "do",
+   "word": "two",
+   "seconds": 5,
+   "moves": [
+    "wait:36",
+    "b",
+    "wait:50",
+    "a",
+    "wait:100"
+   ]
+  },
+  {
+   "name": "from a dark path: a wrong button shakes the lanterns; A lights the first",
+   "beat": "rule",
+   "answers": "do",
+   "word": "start",
+   "seconds": 5,
+   "moves": [
+    "wait:36",
+    "up",
+    "wait:63",
+    "a",
+    "wait:60",
+    "b",
+    "wait:40"
+   ]
+  },
+  {
+   "name": "a firefly shows one side of the last lantern, then hides; the wrong side shakes and shows it again, the right side lights it",
+   "beat": "world",
+   "answers": "do",
+   "word": "three",
+   "seconds": 5,
+   "moves": [
+    "wait:40",
+    "a",
+    "wait:59",
+    "left",
+    "wait:39",
+    "right",
+    "wait:40"
+   ]
+  },
+  {
+   "name": "the middle lantern, then the side the firefly showed: all three lit and the fireflies come out",
+   "beat": "peak",
+   "answers": "win",
+   "word": "two",
+   "seconds": 3,
+   "moves": [
+    "wait:20",
+    "a",
+    "wait:15",
+    "left",
+    "wait:15",
+    "right",
+    "wait:30"
+   ]
+  }
+ ]
+}

@@ -6,7 +6,8 @@ canvas = [320, 240]
 
 # The words the store shows grown-ups, used in this game's own feed (feed.json on its site).
 # Leave a line out rather than guess it.
-# [listing]
+[listing]
+tagline = "Light the lanterns along a twilight path."
 # tagline = "One short line about the game."
 # teaches = "counting"
 # ages = "3-5"

@@ -58,5 +58,5 @@ test('hosting.toml gives the store what it needs of the host', () => {
   assert.ok(fresh, 'hosting.toml needs its [fresh] block')
   assert.match(fresh[1], /no-cache/); assert.match(fresh[1], /no-transform/, 'without no-transform the CDN rewrites pictures and their checksums fail')
   for (const path of ['/', '/*.html', '/*.js', '/*.png', '/kit/*', '/src/*', '/audio/*', '/art/*', '/arcade/*', '/discovery/*']) assert.ok(fresh[2].includes(`"${path}"`), `${path} must be asked for fresh each time`)
-  assert.match(text, /hostnames\s*=\s*\[\s*"[a-z0-9.-]+"/)
+  assert.match(text, /hostnames\s*=\s*\[\s*"[a-z0-9.-]+(\/[A-Za-z0-9._~-]+)*"/, 'hostnames: the address the game is served from, a host or a host and path')
 })

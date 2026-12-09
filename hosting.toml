@@ -8,7 +8,9 @@ repo = "https://github.com/YOU/lantern-path"
 branch = "main"
 build = "python3 kit/tools/release.py build"
 publish = "dist/site"
-hostnames = ["lantern-path.example.com"]  # the address the game is served from; the first is the one its feed lists
+# The address the game is served from, without https://; the first is the one its feed lists. A site
+# served under a path keeps the path: a GitHub Pages project site is "you.github.io/your-repo".
+hostnames = ["davidguttman.github.io/cubby-game-starter"]
 
 [[headers]]
 path = "/*"

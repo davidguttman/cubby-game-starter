@@ -1,13 +1,16 @@
-// The small part of TOML that game.toml uses: top-level `key = "text"`, `key = 12`, `key = true`
-// and `key = [1, 2]`, with # comments. Anything else is an error, so a typo cannot pass silently.
+// The small part of TOML that game.toml uses: `key = "text"`, `key = 12`, `key = true` and
+// `key = [1, 2]`, with # comments, at the top or under one level of `[table]` (such as [listing]).
+// Anything else is an error, so a typo cannot pass silently.
 export function parseToml (text) {
-  const out = {}
+  const out = {}; let into = out
   text.split(/\r?\n/).forEach((raw, n) => {
     const line = raw.trim()
     if (!line || line.startsWith('#')) return
+    const table = /^\[([A-Za-z_][A-Za-z0-9_-]*)\]\s*(#.*)?$/.exec(line)
+    if (table) { into = out[table[1]] = out[table[1]] || {}; return }
     const m = /^([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(.+)$/.exec(line)
     if (!m) throw Error(`game.toml line ${n + 1}: expected key = value`)
-    out[m[1]] = value(m[2].trim(), n + 1)
+    into[m[1]] = value(m[2].trim(), n + 1)
   })
   return out
 }

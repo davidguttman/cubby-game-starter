@@ -263,7 +263,8 @@ def feed(root=ROOT):
     A grown-up adds its address under Game feeds, and the game can be installed before it is in any catalog.
     The address is the first hostname in hosting.toml; the words come from game.toml, [listing] for the optional ones."""
     hosting = root / 'hosting.toml'
-    found = re.search(r'^hostnames\s*=\s*\[\s*"([a-z0-9.-]+)"', re.sub(r'#.*$', '', hosting.read_text(), flags=re.M), re.M) if hosting.is_file() else None
+    # A hostname may carry a path, for a site served under one (a GitHub Pages project site: you.github.io/repo).
+    found = re.search(r'^hostnames\s*=\s*\[\s*"([a-z0-9.-]+(?:/[A-Za-z0-9._~-]+)*)"', re.sub(r'#.*$', '', hosting.read_text(), flags=re.M), re.M) if hosting.is_file() else None
     if not found:
         return None
     base = 'https://' + found.group(1) + '/'

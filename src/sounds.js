@@ -17,7 +17,9 @@ export const SOUNDS = {
   // a press with nothing to do: two soft low notes, going down
   nope: { instrument: 'marimba', notes: [3, 2], octave: 4, gap: 0.11, gain: 0.7 }
 }
+// Both tracks are whole songs that fade out at their end and start again: neither had a clean shorter loop,
+// and a song starting over is better than a short loop that repeats every few seconds.
 export const TRACKS = {
-  title: null,
-  play: null
+  title: { file: 'audio/title.mp3', loop: true },
+  play: { file: 'audio/path.mp3', loop: true }
 }
