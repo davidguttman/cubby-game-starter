@@ -1,0 +1,5 @@
+{
+  "prompt": "Store cover art for a gentle kids' game called Lantern Path. Three paper lanterns on short wooden posts along a winding twilight path, all three glowing (gold, sky blue and coral red), fireflies drifting around them, deep blue-violet starry sky. The big friendly hand-lettered pixel-art logo reading exactly \"Lantern Path\" sits inside the picture, well away from the edges (at least a sixth of the width from the top and both sides). No other text, no UI, no people.",
+  "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
+  "out": "art/cover.png", "width": 1440, "height": 1080, "smooth": true
+}

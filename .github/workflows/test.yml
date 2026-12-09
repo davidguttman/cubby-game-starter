@@ -1,0 +1,14 @@
+# Every push runs every check that needs no browser: the kit's contract tests and this game's own.
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test
+      # The same refusals the host's build makes: a release that exists must still equal its files.
+      - run: test ! -d releases || python3 kit/tools/release.py build

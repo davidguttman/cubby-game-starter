@@ -1,0 +1,13 @@
+# The facts about this game that the kit, the pages and the release tools read.
+# After changing id, title or canvas, run `node tools/setup.mjs` to rewrite index.html and play.html.
+id = "lantern-path"
+title = "Lantern Path"
+canvas = [320, 240]
+
+# The words the store shows grown-ups, used in this game's own feed (feed.json on its site).
+# Leave a line out rather than guess it.
+# [listing]
+# tagline = "One short line about the game."
+# teaches = "counting"
+# ages = "3-5"
+# added = "2026-11-22"

@@ -1,0 +1,5 @@
+{
+  "prompt": "Game background, seen from the side at a low angle. A twilight meadow with a flat dirt path running straight across the lower half of the picture from left to right, short grass and a few small flowers along it, dark forest silhouettes and a calm deep blue-violet starry sky above. The middle band of the picture, just above the path, is plain and uncluttered so game pieces can stand there. No lanterns, no posts, no characters, no text.",
+  "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
+  "out": "art/ground.png", "width": 320, "height": 240
+}

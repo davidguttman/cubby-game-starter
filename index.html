@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lantern Path</title>
+<link rel="icon" href="data:,">
+<!-- The plain browser page. Written from game.toml by tools/setup.mjs: change game.toml and run `node tools/setup.mjs`, never this file.
+     It shows the game in the Cubby Buddy (kit/shell/, the shared shell: touch pad and buttons, keys, gamepads).
+     ?bare, and every tool's flag (?capture, ?bot, ?trailer), give the bare canvas filling the window instead. -->
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101614}
+body{touch-action:none}
+html.bare body{display:grid;place-items:center}
+html.bare canvas#screen{width:min(100vw,calc(100vh * 4 / 3));width:min(100vw,calc(100dvh * 4 / 3));height:auto;aspect-ratio:4/3;image-rendering:pixelated}
+</style>
+<canvas id="screen" width="320" height="240"></canvas>
+<script>
+// Every error on the page, kept from the first moment, for the checks to read.
+window.kitErrors = [];
+addEventListener('error', function (e) { kitErrors.push(String(e.message || (e.target && (e.target.src || e.target.href)) || e)); }, true);
+addEventListener('unhandledrejection', function (e) { kitErrors.push(String(e.reason && e.reason.message || e.reason)); });
+(function (was) { console.error = function () { kitErrors.push([].map.call(arguments, String).join(' ')); return was.apply(console, arguments); }; })(console.error);
+// The bare canvas for the tools; the Cubby Buddy for everyone else.
+window.kitBare = /[?&](bare|capture|bot|trailer)(=|&|$)/.test(location.search);
+if (kitBare) document.documentElement.className = 'bare';
+</script>
+<script type="module">
+// A static preview host can hand back an old copy of one module beside new copies of the rest.
+// Asking for each file afresh before importing it keeps the whole game from one build.
+async function refresh(url, seen = new Set()) {
+  const u = new URL(url, location.href).href; if (seen.has(u)) return; seen.add(u);
+  const text = await fetch(u, { cache: 'no-cache' }).then(r => r.text()).catch(() => '');
+  await Promise.all([...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map(m => refresh(new URL(m[1], u).href, seen)));
+}
+let shell = null;
+if (!window.kitBare) {
+  // Mounted before the game is imported, so the Cubby Buddy's boot covers the game's loading.
+  await refresh('./kit/shell/src/shell.js');
+  const { mountShell } = await import('./kit/shell/src/shell.js');
+  shell = mountShell({ canvas: document.getElementById('screen'), buttonMap: { select: 'start' }, loadingSteps: ['modules', 'game', 'frame'] });
+}
+await Promise.all([refresh('./kit/browser.js'), refresh('./kit/main.js')]);
+const [{ boot }, { create }] = await Promise.all([import('./kit/browser.js'), import('./kit/main.js')]);
+if (shell) shell.completeLoadingStep('modules');
+boot({ id: 'lantern-path', create, shell });
+</script>
+</html>

@@ -1,0 +1,7 @@
+{
+  "prompt": "Two pause-menu signs on a perfectly flat solid mint green background (#7fe3c4), side by side with lots of space between them, nothing touching. Left: a round wooden sign with a big friendly play triangle painted in warm gold. Right: a round wooden sign with a little house-door symbol painted in warm gold, meaning go home. No letters or words.",
+  "aspect": "3:2", "size": "2K", "model": "openai/gpt-image-2",
+  "sheet": "pause.png", "cols": 2, "rows": 1,
+  "names": ["pause-play", "pause-exit"],
+  "height": 48
+}

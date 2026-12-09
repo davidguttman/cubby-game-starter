@@ -1,0 +1,7 @@
+{
+  "prompt": "Sprite sheet on a perfectly flat solid mint green background (#7fe3c4), a grid of 3 columns and 2 rows with lots of empty space between items, each item centered in its cell, nothing touching. Row 1: a paper lantern hanging from a short wooden post, unlit, dull grey-blue paper; the same lantern and post glowing warm gold; the same lantern and post glowing sky blue. Row 2: the same lantern and post glowing coral red; a single small round firefly with a yellow-green glow; a small four-point white sparkle star. Every lantern is the same size and drawn the same way, front view, standing upright on the post's foot.",
+  "aspect": "3:2", "size": "2K", "model": "openai/gpt-image-2",
+  "sheet": "lanterns.png", "cols": 3, "rows": 2,
+  "names": ["lantern-off", "lantern-gold", "lantern-blue", "lantern-red", "firefly", "sparkle"],
+  "height": { "default": 76, "firefly": 16, "sparkle": 12 }
+}

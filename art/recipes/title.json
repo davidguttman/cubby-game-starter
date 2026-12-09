@@ -1,0 +1,5 @@
+{
+  "prompt": "Title screen for a gentle kids' game. A winding dirt path through a cozy twilight meadow at the edge of a forest, three paper lanterns on short wooden posts along the path, one of them glowing warm gold, a few fireflies, deep blue-violet sky with stars. Across the upper third, big friendly hand-lettered pixel-art logo text reading exactly \"Lantern Path\" in warm gold with a dark outline. No other text, no UI, no people.",
+  "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
+  "out": "art/title.png", "width": 320, "height": 240
+}
