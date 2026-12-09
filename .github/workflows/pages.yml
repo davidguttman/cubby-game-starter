@@ -23,7 +23,9 @@ jobs:
       - uses: actions/checkout@v4
       - id: released
         # Nothing to publish until the first `python3 kit/tools/release.py prepare` is committed.
-        run: if ls releases/*/manifest.json >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "No release yet: nothing to publish"; fi
+        run: |
+          if ls releases/*/manifest.json >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"
+          else echo "No release yet, so nothing to publish"; fi
       - if: steps.released.outputs.yes == '1'
         uses: actions/setup-node@v4
         with:
