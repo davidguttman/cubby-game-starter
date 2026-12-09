@@ -1,5 +1,6 @@
 {
-  "prompt": "Game background, seen from the side at a low angle. A twilight meadow with a flat dirt path running straight across the lower half of the picture from left to right, short grass and a few small flowers along it, dark forest silhouettes and a calm deep blue-violet starry sky above. The middle band of the picture, just above the path, is plain and uncluttered so game pieces can stand there. No lanterns, no posts, no characters, no text.",
+  "prompt": "Paint a game background. The first picture is a block sketch of the exact layout: copy its bands exactly in the same places and proportions. Top band: calm deep blue-violet starry twilight sky. Next band: a dark forest tree line in silhouette. Next band: a twilight meadow of short grass. The tan band: a flat dirt path running straight across from edge to edge. Bottom band: a grass edge with a few tiny flowers. The white outlined boxes mark where game sprites will stand later: inside them paint only plain meadow and path, nothing else, and draw no white lines or boxes anywhere. Use the second picture only for the style, palette and pixel size. No lanterns, no posts, no characters, no text.",
+  "refs": ["art/src/ground-block.png", "art/title.png"],
   "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
   "out": "art/ground.png", "width": 320, "height": 240
 }

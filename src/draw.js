@@ -5,12 +5,11 @@
 //   frame.hint     { row, target } while a hint is due, else null (kit/hints.js)     frame.art  the pictures
 // The kit draws the version on the title and the pause menu on top of whatever this paints.
 // Every picture comes from art/ by name: nothing here draws a shape of its own.
+// Every position comes from src/layout.js, the same numbers the background was painted from (tools/block.mjs).
 import { CONTENT } from './content.js'
+import { FOOT, LANTERN, SPOTS } from './layout.js'
 
-const FOOT = 206 // the path's line in game pixels: every lantern post stands on it
-const BODY = 20 // from a post's foot to the middle of its lantern
-const GAP = 96 // between lanterns
-const xOf = (n, W) => Math.round(W / 2 - BODY + (n - (CONTENT.length - 1) / 2) * GAP)
+const middle = (n) => SPOTS[n].x + LANTERN.body // the middle of lantern n
 
 export function draw (ctx, frame) {
   const { W, art } = frame
@@ -24,22 +23,22 @@ export function draw (ctx, frame) {
     const lit = done.includes(row.id)
     // Only the lantern waiting for the player moves: a slow sway.
     const sway = !lit && frame.play.row === row.id ? Math.round(Math.sin(frame.time / 260)) : 0
-    art.draw(ctx, lit ? row.lit : 'lantern-off', xOf(n, W) + shake + sway, FOOT)
+    art.draw(ctx, lit ? row.lit : 'lantern-off', SPOTS[n].x + shake + sway, SPOTS[n].y, { from: 'corner' })
   })
   // The side to remember, while the rules show it. Once it is hidden (play.secret) both sides are
   // drawn alike: nothing here may depend on what the secret is, unless the kit says a hint is due.
   const side = frame.play.show || (frame.play.secret ? (frame.hint && frame.hint.target === 'answer' ? frame.play.secret.button : 'both') : null)
   if (side) {
-    const n = CONTENT.findIndex(row => row.id === frame.play.row); const x = xOf(n, W)
+    const n = CONTENT.findIndex(row => row.id === frame.play.row)
     const bob = Math.round(Math.sin(frame.time / 180) * 2)
     for (const s of ['left', 'right']) {
-      if (side === s || side === 'both') art.draw(ctx, side === 'both' ? 'sparkle' : 'firefly', x + BODY + (s === 'left' ? -44 : 44), FOOT - 42 + bob, { from: 'middle' })
+      if (side === s || side === 'both') art.draw(ctx, side === 'both' ? 'sparkle' : 'firefly', middle(n) + (s === 'left' ? -44 : 44), FOOT - 42 + bob, { from: 'middle' })
     }
   }
   // The hint, when the kit says one is due: a sparkle blinking under the lantern to act on. No words.
   if (frame.hint) {
     const n = CONTENT.findIndex(row => row.id === frame.hint.row)
-    if (Math.floor(frame.time / 300) % 2) art.draw(ctx, 'sparkle', xOf(n, W) + BODY, FOOT + 10, { from: 'middle' })
+    if (Math.floor(frame.time / 300) % 2) art.draw(ctx, 'sparkle', middle(n), FOOT + 10, { from: 'middle' })
   }
   // The end: fireflies drift over the lit path.
   if (frame.play.ended) {

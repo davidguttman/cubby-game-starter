@@ -32,36 +32,57 @@ python3 -m http.server 8000      then open http://localhost:8000/ (keys: arrows,
 |---|---|
 | `src/game.js` | The rules. Draws nothing, plays nothing: changes state, asks for sounds by name, announces events. |
 | `src/draw.js` | The view. Paints a frame from the state, only with pictures from `art/`. |
+| `src/layout.js` | Every position on screen, and each screen's block sketch. The view draws from it; `tools/block.mjs` turns it into the sketch the background is painted from. |
 | `src/content.js` | All content (levels, rounds, creatures) as one list with a fixed shape. |
 | `src/sounds.js` | The music's key, every effect (an instrument and its notes, or a file) and every music track. |
 | `src/passwords.js` | Words that open the game at a given point: `index.html#two`. |
 | `src/art.js`, `art/` | The pictures and how each was made (below). |
+| `tools/` | `setup.mjs` (after changing game.toml), `block.mjs` (block sketches), `cut.py` (sprites), `sheet.html` (every screen on one page). |
 | `tests/` | The game's own tests, the scripted player (`tests/player.js`) and old saves (`tests/saves/`). |
 | `kit/` | The shared runtime, the connections to the browser and to Cubby, and the contract tests. **Never edit it**: `kit/tests/drift.test.js` fails if a byte changes. |
 | `index.html`, `play.html` | The browser page (inside the Cubby Buddy shell) and the page Cubby runs. Written by `tools/setup.mjs`. |
 | `hosting.toml` | What your static host must be set to: the build command, the publish folder, the header rules. |
 | `VERSION` | The release version. Keep `VERSION` in `src/game.js` equal to it (a test checks). |
 
-## Pictures
+## Pictures: pixel art, made this way
 
-Every picture comes from an image model, with a recipe in `art/recipes/` that says how to make it again:
-its prompt and the model. `art/style/style.txt` is one style line added to every prompt so the pictures stay
-alike. Pass your first approved picture as a reference image when you make the rest.
+Make it pixel art: chunky 16-bit pixels like a SNES or Game Boy Advance game. It is what image models do well
+when the result is shrunk by whole numbers, and it looks sharp on the handheld's small screen. Paintings,
+3D renders and cut-paper styles go soft and muddy at 320 by 240.
 
-- **Full-screen pictures** (title, backgrounds, cover): a recipe with `out`, `width` and `height`. Generate it,
-  shrink it to that size, save it at `out`, and name it in `PICTURES` in `src/art.js`.
-- **Sprites**: ask for a sheet of them on a flat, plain background in an even grid, one per cell, with space
-  between. Save it in `art/src/`, name the cells in its recipe (`names`, `cols`, `rows`, `height` in game
-  pixels), then run
-  `uv run --with pillow --with numpy --with scipy python tools/cut.py . lanterns pause`
-  (or `pip install pillow numpy scipy` and `python3 tools/cut.py . lanterns pause`).
-  It shrinks each sprite to its height with a clean outline and packs `art/atlas.png` and `art/atlas.js`.
-- **The pause menu** draws the sprites named `pause-play` and `pause-exit`. Make your own.
-- **The title** is your own lettering of the game's name, in the picture. The kit draws the version over it.
+Every picture comes from an image model, with a recipe in `art/recipes/` that says how to make it again
+(its prompt, its reference pictures and the model). `art/style/style.txt` is one style line added to every prompt.
+
+Follow these steps in order. The sample, Lantern Path, was made exactly this way; copy its recipes.
+
+1. **Mock.** Generate a few rough pictures of the core moment and pick one with your user. The mock sets the
+   look. It is never a game picture: never crop it, shrink it or draw sprites over it.
+2. **Layout.** Put every position the code uses in `src/layout.js`: the canvas, where each thing stands, and
+   for each screen a list of flat-colour blocks (sky, floor, path, walls) with `keep` boxes where sprites will
+   stand. `src/draw.js` draws only from these numbers.
+3. **Block sketch.** `node tools/block.mjs` draws each screen's blocks as `art/src/<screen>-block.png`.
+4. **Paint each screen** with the block sketch and the approved mock as reference pictures: "The first picture
+   is the exact layout: copy its bands and boxes in the same places. Inside the outlined boxes paint only plain
+   ground. Use the second picture only for style." See `art/recipes/ground.json`. Shrink the result to the
+   canvas size (320 by 240) with a box filter and save it under `art/`. One painted picture per screen.
+5. **Sprites** are separate from the screens: a sheet on a flat, plain background in an even grid, one per cell,
+   with space between, all at one scale. Name the cells in its recipe (`names`, `cols`, `rows`, `height` in game
+   pixels), then run
+   `uv run --with pillow --with numpy --with scipy python tools/cut.py . lanterns pause`
+   (or `pip install pillow numpy scipy` and `python3 tools/cut.py . lanterns pause`).
+   It shrinks each sprite to its height with a clean outline and packs `art/atlas.png` and `art/atlas.js`.
+   Use a background colour that appears nowhere in the sprites.
+6. **Look.** Serve the folder and open `tools/sheet.html`: every screen at game size on one page. Screenshot it
+   and put it beside the mock. Anything that looks broken, misplaced, smeared, cut off or unlike the mock is a
+   bug, even when every test passes. Fix it before you show anyone.
+
+Also:
+- **The pause menu** draws sprites named `pause-play` and `pause-exit`: two signs (a play arrow, a little house).
+- **The title** is a painted picture with your own lettering of the game's name. The kit draws the version over it.
 - `art/cover.png` is the store cover: 4:3, 1440 by 1080, the game's name inside the middle two thirds.
-
-Frame big and close. Look at every sprite at game size before you use it. The art tests fail on a sprite
-sliced flat along a side, a sprite left with its background colour, and a picture with no recipe.
+- Frame big and close: the main character and anything you act on should be large on the screen.
+- The art tests fail on a sprite sliced flat along a side, a sprite left with its background colour, and a
+  picture with no recipe.
 
 ## Sound
 

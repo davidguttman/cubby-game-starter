@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Every screen of the game on one page, at game size: the title, then each password in src/passwords.js.
+     Serve the game folder (python3 -m http.server 8000) and open http://localhost:8000/tools/sheet.html,
+     then take one screenshot of the page. Put it beside your approved mock and look at it before every release:
+     anything that looks broken, misplaced, smeared, cut off or out of style is a bug, even if every test passes.
+     Add ?scale=1 for game pixels, ?wait=2500 to let each screen run longer before it is frozen. No sound plays. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every screen</title>
+<style>
+  body { margin: 0; padding: 16px; background: #15131c; color: #ddd; font: 13px/1.3 system-ui, sans-serif }
+  main { display: flex; flex-wrap: wrap; gap: 16px }
+  figure { margin: 0 }
+  figcaption { padding: 4px 0 }
+  iframe { border: 0; display: block; background: #000 }
+</style>
+</head>
+<body>
+<main id="sheet"></main>
+<script type="module">
+import { PASSWORDS } from '../src/passwords.js'
+const query = new URLSearchParams(location.search)
+const scale = Number(query.get('scale') || 2)
+const wait = Number(query.get('wait') || 1500)
+const toml = await (await fetch('../game.toml')).text()
+const canvas = (toml.match(/^canvas\s*=\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]/m) || [0, 320, 240]).slice(1).map(Number)
+const [w, h] = canvas.map(v => v * scale)
+const screens = [['title', ''], ...Object.keys(PASSWORDS).map(word => ['#' + word, '#' + word])]
+for (const [label, hash] of screens) {
+  const figure = document.createElement('figure')
+  const frame = document.createElement('iframe')
+  frame.width = w; frame.height = h
+  // ?bare is the plain canvas, ?silent keeps it quiet, ?seed fixes chance so the sheet is the same every time
+  frame.src = `../index.html?bare&silent&seed=1${hash}`
+  frame.addEventListener('load', () => setTimeout(() => {
+    // freeze the screen so the shot shows what a player sees after `wait` ms
+    try { frame.contentWindow.game?.stop?.() } catch (_) {}
+  }, wait))
+  const caption = document.createElement('figcaption')
+  caption.textContent = label
+  figure.append(frame, caption)
+  document.getElementById('sheet').append(figure)
+}
+</script>
+</body>
+</html>
