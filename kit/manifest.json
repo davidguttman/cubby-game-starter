@@ -1,6 +1,6 @@
 {
   "name": "cubby-kit",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "core": "8d292d89f1fb95fe5c49da36df7182374e80df77",
   "game": {
     "id": "lantern-path",
@@ -11,7 +11,7 @@
     ]
   },
   "files": {
-    "index.html": "f71fa38c37c4b1d950593c4fc13402bcd77ee46f91213dba85410d43579de989",
+    "index.html": "40400f4118f1f27ae47086475be9ac9a05faca733ce7045aacf4c90bed29019e",
     "kit/art.js": "c59110b877ed78327377c6664b7f641806ff59820a5ac1fae1b5fdae71f10d13",
     "kit/audio.js": "158d93fd00b4232ac354a847f62ca65556c8ad000eb911287fd05d3555180a59",
     "kit/bot.js": "862bcafc6c6014128e8b4f5c77d0d262b56606cdf5dea7db1dfb41a82f1a4c7b",
@@ -40,19 +40,22 @@
     "kit/runtime.js": "21f970d14f46c0cc97258ba68d1c5ff50605a89182bd327dfb61d66e11204aa4",
     "kit/save.js": "b5097de89286e6d645175369deed286cd73f420a377d08d56fa00c5c50c483a3",
     "kit/scene.js": "79c5284f47e1d2059f2be5e4745c0885221d26bdd1eb02efaa32ad60d507dfc3",
+    "kit/shell/assets/boot-new.png": "2742e2b86a2fdd7be6dda3d7189b55a306f2d541085108a798f552698829f4be",
+    "kit/shell/assets/boot-new.webp": "cb6d3963b8d2769c2de7378190941917ccba314c24635fc62a2de3665ac7f759",
     "kit/shell/assets/boot.png": "ebafc24d261aa9d245950a3d76dcaa6bc93963a7a9896829c9f27b8b09291a64",
     "kit/shell/assets/boot.webp": "08730c775efa91ae3f6d43f736a3cc4bf9c2efdd2c8d83a36cfc59bb2cfce333",
+    "kit/shell/assets/buddy-new.webp": "80ab04af10f075e7a4e467320d47cbc17b0b85eb12275009f4309fbaf0ecfda3",
     "kit/shell/assets/cubby-buddy.webp": "ffc6e9a14ae53c6d79c314a38e59e5056cee85d1deb20b941d0f9bb0144df559",
-    "kit/shell/assets/provenance.json": "75b9e8d0a1898733f7c336e6bc0933fe4ab4dda282262599424835615c4ba2df",
-    "kit/shell/manifest.json": "46415e84befbcfbed0c43a3ef242f26f3b3f84ce6df5a68af733d6003d0986ec",
+    "kit/shell/assets/provenance.json": "b7f90a3ca29737198887618544e9ac40f308b2e092e41318ee76e9ae1bcd9415",
+    "kit/shell/manifest.json": "c8402cd221a4946b071e7d7728f28c9ce8b22fe440cc52ddc272e0c205122f93",
     "kit/shell/src/input.js": "9cbaac3b36737ac0588361e67e3fa7245d59c23051beb5b8f72dc86f6c6c9c9b",
     "kit/shell/src/readiness.js": "db047844130dffc3fbcc9761d0ae2ac06d202469f67f49748353662f6a057185",
     "kit/shell/src/resources.js": "ea47d53431deb9ea41d59a96d145ee2f53c3cd479677fd9343ad15d773bd85df",
-    "kit/shell/src/shell.css": "57834c6bf9cae0a889c2241cff0f44a6a8d1d6125a5d48de5554ace9ce22796a",
-    "kit/shell/src/shell.js": "03abe1da1bf2cd56bf92f393a0a533192361ebc2a277417b6211362c5faa99b2",
+    "kit/shell/src/shell.css": "3208a73e0c8b81ac177f910c2cda55fbe3f92cdaa2ac667bf0290c27709f6837",
+    "kit/shell/src/shell.js": "9718ccee7723af8dcab69a2ffde3b7cc09066754c205db63d06cf702e132863d",
     "kit/tests/art.test.js": "13dad9a135c29efa89b09d6eafc774a0f1a181877a9e45944e6d158ed7ae6d98",
     "kit/tests/content.test.js": "a2a9b1a4c36e48a707206a6258507f44e51fa0492b2ce1ab9fda8248bafb41f5",
-    "kit/tests/contract.test.js": "9add1c885c7ff847727d7f104e551d2f71feffcf662a17c0c913a4e15ab4c9fc",
+    "kit/tests/contract.test.js": "0647448df3b0774ca4ec57258446e27feaa3764b5788c91cd855654038a96c8a",
     "kit/tests/drift.test.js": "597f2411892d5640feb9db0890b85352d708491154fa1a36fbf73384293600ed",
     "kit/tests/hints.test.js": "1a9a0416af9a50c3a79680de86998cee6816ec28ca560949cd2f3ed607d0ca0a",
     "kit/tests/host.test.js": "3bb2d85c48d4cb1ac3aca1c5abcf8691d82fbdd21c3973da0684deab33cb4e97",
@@ -71,7 +74,7 @@
     "kit/toml.js": "c0b2b5c93b72fa83ac712d01e9a182b7f56a04df11fbfcb2f617165958cd3818",
     "kit/tools/cubby_manifest.py": "f49fbd0e69d8f9e2d17689454e0d0851cf9484575b58417b84b138afefa860d4",
     "kit/tools/publish.py": "4d638b94aa8bca0a6d37e5a68ec1a904228ed5a27670240d2ed150b6b9deb344",
-    "kit/tools/release.py": "a26ea4c1d8fd60f740735c57d5272bf23f981dcf0a963edb1311293565ca7bab",
+    "kit/tools/release.py": "6687a3c9c1ff2a76f4090ca996aad8a28a2c2ae0660bfe70b41648fefe9b2df6",
     "play.html": "2cea331fefafdcd66d8a0fe90bd19f48a68eaaf1252b1a5b6d4beae29b54dc98"
   }
 }

@@ -5,12 +5,36 @@ export { InputRouter } from './input.js';
 const styles = new WeakMap();
 const KEYS = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', KeyW:'up', KeyS:'down', KeyA:'left', KeyD:'right', KeyZ:'a', Space:'a', KeyX:'b', Enter:'start', KeyP:'start', KeyM:'select', ShiftRight:'select', Escape:'select' };
 const asset = name => new URL('../assets/' + name, import.meta.url).href;
+// The handhelds the shell can show. Numbers are fractions of the photograph: its aspect, and the screen's
+// left/top/width inside it (the screen's height follows from its own aspect). Hit targets are in shell.css.
+// new: the new Buddy, a 720x480 (3:2) panel, the default. old: the old Buddy, 640x480 (4:3).
+export const DEVICES = {
+  new: { photo: 'buddy-new.webp', aspect: 773 / 1460, screen: { x: 48 / 773, y: (127 + (455 - 676 * 2 / 3) / 2) / 1460, w: 676 / 773, aspect: 3 / 2 }, panel: [720, 480], boot: ['boot-new.png', 'boot-new.webp'] },
+  old: { photo: 'cubby-buddy.webp', aspect: 242 / 352, screen: { x: .11983, y: .07848, w: .76446, aspect: 4 / 3 }, panel: [640, 480], boot: ['boot.png', 'boot.webp'] }
+};
+/** How a screen shows content of a shape: whole (contain; a narrower picture is pillarboxed), or, for content
+ *  wider than the screen (a 3:2 game on the old Buddy), its full height with equal sides cut (cover), the way the
+ *  old Buddy shows a 3:2 game's safe middle. Never stretched. */
+export const fitFor = (screenAspect, width, height) => width / height > screenAspect + 1e-9 ? 'cover' : 'contain';
+/** Where content of width x height lands in a screen of screenW x screenH (CSS object-fit, centred): one scale for both axes. */
+export function placement(screenW, screenH, width, height) {
+  const fit = fitFor(screenW / screenH, width, height);
+  const scale = (fit === 'cover' ? Math.max : Math.min)(screenW / width, screenH / height);
+  return { fit, scale, x: (screenW - width * scale) / 2, y: (screenH - height * scale) / 2, w: width * scale, h: height * scale };
+}
 
 /** Mount before loading a game; setGame then ready after the first game render. */
-export function mountShell({ canvas, content = canvas, game: initialGame, pixelWidth = canvas?.width || 640, integerScale = false, parent = content?.ownerDocument.body || globalThis.document?.body, onMenu, buttonMap = {}, keyboard = true, gamepad = true, loadingSteps = [] } = {}) {
+export function mountShell({ canvas, content = canvas, game: initialGame, device: deviceName = 'new', pixelWidth, pixelHeight, integerScale = false, parent = content?.ownerDocument.body || globalThis.document?.body, onMenu, buttonMap = {}, keyboard = true, gamepad = true, loadingSteps = [] } = {}) {
   if (!content || !parent) throw new TypeError('mountShell requires canvas/content and a parent');
   if (!Array.isArray(loadingSteps) || loadingSteps.some(id => typeof id !== 'string' || !id.trim()) || new Set(loadingSteps).size !== loadingSteps.length) throw new TypeError('loadingSteps must be an array of unique nonempty strings');
   loadingSteps = [...loadingSteps];
+  const dev = DEVICES[deviceName];
+  if (!dev) throw new TypeError('device must be one of: ' + Object.keys(DEVICES).join(', '));
+  // Logical size: the canvas's own (a game keeps its shape), else the device's panel for hosted pages.
+  const isCanvas = content.tagName === 'CANVAS' && content.width > 0 && content.height > 0;
+  pixelWidth ??= isCanvas ? content.width : dev.panel[0];
+  pixelHeight ??= isCanvas ? pixelWidth * content.height / content.width : pixelWidth / dev.screen.aspect;
+  const fitMode = fitFor(dev.screen.aspect, pixelWidth, pixelHeight);
   const remainingSteps = new Set(loadingSteps);
   const doc = parent.ownerDocument, win = doc.defaultView;
   let sheet = styles.get(doc);
@@ -21,12 +45,19 @@ export function mountShell({ canvas, content = canvas, game: initialGame, pixelW
   }
   sheet.count++;
   const root = doc.createElement('div'); root.className = 'cubby-shell';
+  root.dataset.device = deviceName; root.dataset.fit = fitMode;
   root.style.visibility = 'hidden';
-  root.innerHTML = `<div class="cubby-device"><div class="cubby-screen"><div class="cubby-boot" role="status" aria-label="Cubby Arcade is starting"><img src="${asset('boot.png')}" width="640" height="480" alt="" fetchpriority="high"><picture class="cubby-stars"><source media="(prefers-reduced-motion:reduce)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><img src="${asset('boot.webp')}" width="640" height="480" alt=""></picture><div class="cubby-track" aria-hidden="true"><div class="cubby-fill"></div></div></div></div><div class="cubby-pad cubby-dpad" aria-label="Directional pad"></div><div class="cubby-pad cubby-stick" aria-label="Left stick"></div><button type="button" class="cubby-hit cubby-a" data-button="a" aria-label="A"></button><button type="button" class="cubby-hit cubby-b" data-button="b" aria-label="B"></button><button type="button" class="cubby-hit cubby-start" data-button="start" aria-label="Start"></button><button type="button" class="cubby-hit cubby-menu" data-button="select" aria-label="Menu"></button></div>`;
+  root.innerHTML = `<div class="cubby-device"><div class="cubby-screen"><div class="cubby-boot" role="status" aria-label="Cubby Arcade is starting"><img src="${asset(dev.boot[0])}" width="${dev.panel[0]}" height="${dev.panel[1]}" alt="" fetchpriority="high"><picture class="cubby-stars"><source media="(prefers-reduced-motion:reduce)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><img src="${asset(dev.boot[1])}" width="${dev.panel[0]}" height="${dev.panel[1]}" alt=""></picture><div class="cubby-track" aria-hidden="true"><div class="cubby-fill"></div></div></div></div><div class="cubby-pad cubby-dpad" aria-label="Directional pad"></div><div class="cubby-pad cubby-stick" aria-label="Left stick"></div><button type="button" class="cubby-hit cubby-a" data-button="a" aria-label="A"></button><button type="button" class="cubby-hit cubby-b" data-button="b" aria-label="B"></button><button type="button" class="cubby-hit cubby-start" data-button="start" aria-label="Start"></button><button type="button" class="cubby-hit cubby-menu" data-button="select" aria-label="Menu"></button></div>`;
   const marker = doc.createComment('cubby-content'); content.before(marker);
   const hadClass = content.classList.contains('cubby-content'); content.classList.add('cubby-content');
   root.querySelector('.cubby-screen').prepend(content); parent.append(root);
   const device = root.querySelector('.cubby-device'), boot = root.querySelector('.cubby-boot');
+  device.style.setProperty('--cubby-photo', `url("${asset(dev.photo)}")`);
+  device.style.setProperty('--cubby-aspect', String(dev.aspect));
+  device.style.setProperty('--cubby-screen-x', dev.screen.x * 100 + '%');
+  device.style.setProperty('--cubby-screen-y', dev.screen.y * 100 + '%');
+  device.style.setProperty('--cubby-screen-w', dev.screen.w * 100 + '%');
+  device.style.setProperty('--cubby-screen-aspect', String(dev.screen.aspect));
   let game = initialGame, destroyed = false, started = false, focused = true, frame;
   const track = root.querySelector('.cubby-track'), fill = root.querySelector('.cubby-fill');
   const totalSteps = 4 + loadingSteps.length + 1; // stylesheet, three images, adapter steps, final paint gate
@@ -50,7 +81,7 @@ export function mountShell({ canvas, content = canvas, game: initialGame, pixelW
   const images = [...boot.querySelectorAll('img')];
   const photograph = new win.Image();
   const resources = [...images, photograph].map(image => watchResource(image, () => image.complete && image.naturalWidth > 0, win));
-  photograph.src = asset('cubby-buddy.webp');
+  photograph.src = asset(dev.photo);
   const resourceReady = Promise.all([sheet.resource.ready, ...resources.map(resource => resource.ready)].map(resourceStep)).then(results => {
     const success = results.every(Boolean);
     if (!destroyed) {
@@ -70,16 +101,21 @@ export function mountShell({ canvas, content = canvas, game: initialGame, pixelW
     root.querySelectorAll('.pressed,.on').forEach(el => el.classList.remove('pressed', 'on'));
   }
   const gate = createReadiness({ resources: resourceReady.then(success => success ? adapterReady : false), requestFrame: fn => win.requestAnimationFrame(fn), cancelFrame: id => win.cancelAnimationFrame(id), reveal() { completedSteps++; updateProgress(); boot.hidden = true; started = true; if (!active()) game?.stop?.(); } });
+  // Scale of the content against the device's width: the screen is dev.screen.w of it, and the content
+  // either fits whole (contain) or fills the height (cover). Integer scaling picks a device width that makes
+  // this a whole number once 2x fits; below that it stays fluid.
+  const A = dev.screen.aspect;
+  const perWidth = dev.screen.w * (fitMode === 'cover' ? Math.max(1 / pixelWidth, 1 / (A * pixelHeight)) : Math.min(1 / pixelWidth, 1 / (A * pixelHeight)));
   function fit() {
     const bounds = parent === doc.body ? { width: win.innerWidth, height: win.innerHeight } : parent.getBoundingClientRect();
-    const width = Math.max(0, Math.min(bounds.width - 16, (bounds.height - 16) * 242 / 352));
-    const wholeScale = integerScale ? Math.floor(width * .76446 / pixelWidth) : 0;
+    const width = Math.max(0, Math.min(bounds.width - 16, (bounds.height - 16) * dev.aspect));
+    const wholeScale = integerScale ? Math.floor(width * perWidth + 1e-9) : 0;
     const useIntegerScale = wholeScale >= 2;
-    const fitted = useIntegerScale ? wholeScale * pixelWidth / .76446 : Math.floor(width / 2) * 2;
+    const fitted = useIntegerScale ? wholeScale / perWidth : Math.floor(width / 2) * 2;
     device.style.setProperty('--cubby-width', fitted + 'px');
     device.style.setProperty('--cubby-pixel-width', pixelWidth + 'px');
-    device.style.setProperty('--cubby-pixel-height', pixelWidth * 3 / 4 + 'px');
-    device.style.setProperty('--cubby-scale', String(useIntegerScale ? wholeScale : fitted * .76446 / pixelWidth));
+    device.style.setProperty('--cubby-pixel-height', pixelHeight + 'px');
+    device.style.setProperty('--cubby-scale', String(useIntegerScale ? wholeScale : fitted * perWidth));
   }
   listen(win, 'resize', fit); fit();
   if (win.ResizeObserver && parent !== doc.body) { const observer = new win.ResizeObserver(fit); observer.observe(parent); cleanups.push(() => observer.disconnect()); }
@@ -143,7 +179,7 @@ export function mountShell({ canvas, content = canvas, game: initialGame, pixelW
     });
   }
   return {
-    element: root, screen: root.querySelector('.cubby-screen'), canvas,
+    element: root, screen: root.querySelector('.cubby-screen'), canvas, device: deviceName, fit: fitMode,
     setGame(next) { if (destroyed) throw new Error('Shell is destroyed'); reset(); game?.stop?.(); game = next; if (started && !active()) game?.stop?.(); },
     ready: () => gate.ready(),
     completeLoadingStep(id) {

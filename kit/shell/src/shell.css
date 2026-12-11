@@ -1,8 +1,11 @@
 .cubby-shell{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:radial-gradient(ellipse at 50% 40%,#ece6dc,#cfc8bc 75%)}
-.cubby-device{position:relative;flex:none;width:var(--cubby-width,360px);aspect-ratio:242/352;background:url(../assets/cubby-buddy.webp) center/100% 100% no-repeat;filter:drop-shadow(0 calc(var(--cubby-width,360px)*.03) calc(var(--cubby-width,360px)*.04) #0005)}
-.cubby-screen{position:absolute;left:11.983%;top:7.848%;width:76.446%;aspect-ratio:4/3;overflow:hidden;background:#000}
+.cubby-device{position:relative;flex:none;width:var(--cubby-width,360px);aspect-ratio:var(--cubby-aspect);background:var(--cubby-photo) center/100% 100% no-repeat;filter:drop-shadow(0 calc(var(--cubby-width,360px)*.03) calc(var(--cubby-width,360px)*.04) #0005)}
+/* The screen keeps the panel's shape (3:2 new Buddy, 4:3 old); content keeps its own: whole and pillarboxed if narrower,
+   full height with equal sides cut if wider (data-fit, set by the shell from the content's shape). Never stretched. */
+.cubby-screen{position:absolute;left:var(--cubby-screen-x);top:var(--cubby-screen-y);width:var(--cubby-screen-w);aspect-ratio:var(--cubby-screen-aspect);overflow:hidden;background:#000}
 .cubby-screen>.cubby-content{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.cubby-screen>canvas.cubby-content{image-rendering:pixelated}
+.cubby-screen>canvas.cubby-content{image-rendering:pixelated;object-fit:contain}
+.cubby-shell[data-fit=cover] .cubby-screen>canvas.cubby-content{object-fit:cover}
 .cubby-boot{position:absolute;inset:0;z-index:1;background:#061b2b;pointer-events:none}
 .cubby-boot[hidden]{display:none}.cubby-boot img{display:block;width:100%;height:100%}.cubby-stars{position:absolute;inset:0}
 .cubby-track{position:absolute;left:26.5625%;top:93.75%;width:46.875%;height:1.6667%;border-radius:1px;background:#061b2baa;overflow:hidden}
@@ -12,9 +15,14 @@
 .cubby-hit.cubby-menu{clip-path:circle(50%);min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 .cubby-hit.pressed,.cubby-pad.on{background:radial-gradient(circle,#0000004d 0 55%,#0000 72%)}
 .cubby-pad{position:absolute;border-radius:50%;touch-action:none}
-.cubby-dpad{left:9.917%;top:53.693%;width:27.273%;height:18.750%}.cubby-stick{left:16.116%;top:76.420%;width:21.488%;height:14.773%}
-.cubby-a{left:73.450%;top:53.196%;width:24.793%;height:17.045%}.cubby-b{left:61.260%;top:61.861%;width:24.793%;height:17.045%}
-.cubby-start{left:56.198%;top:72.7275%;width:14.876%;height:8.523%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}.cubby-menu{left:49.897%;top:57.599%;width:9.298%;height:6.392%}
+[data-device=old] .cubby-dpad{left:9.917%;top:53.693%;width:27.273%;height:18.750%}[data-device=old] .cubby-stick{left:16.116%;top:76.420%;width:21.488%;height:14.773%}
+[data-device=old] .cubby-a{left:73.450%;top:53.196%;width:24.793%;height:17.045%}[data-device=old] .cubby-b{left:61.260%;top:61.861%;width:24.793%;height:17.045%}
+[data-device=old] .cubby-start{left:56.198%;top:72.7275%;width:14.876%;height:8.523%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}[data-device=old] .cubby-menu{left:49.897%;top:57.599%;width:9.298%;height:6.392%}
+/* The new Buddy: its 720x480 boot bar (300x8 at y 450, centred) and the buttons on its photograph. */
+[data-device=new] .cubby-track{left:29.1667%;width:41.6667%}
+[data-device=new] .cubby-dpad{left:9.314%;top:62.603%;width:32.342%;height:17.123%}[data-device=new] .cubby-stick{left:10.737%;top:84.007%;width:24.580%;height:13.014%}
+[data-device=new] .cubby-a{left:74.515%;top:65.959%;width:19.405%;height:10.274%}[data-device=new] .cubby-b{left:64.812%;top:71.130%;width:19.405%;height:10.274%}
+[data-device=new] .cubby-start{left:56.274%;top:94.658%;width:9.314%;height:4.932%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}[data-device=new] .cubby-menu{left:50.000%;top:60.068%;width:8.279%;height:4.384%}
 @media(prefers-reduced-motion:reduce){.cubby-stars{display:none}}
 
 body>.cubby-shell{position:fixed}

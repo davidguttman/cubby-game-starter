@@ -1,15 +1,18 @@
 {
   "name": "cubby-buddy-shell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "files": {
+    "assets/boot-new.png": "2742e2b86a2fdd7be6dda3d7189b55a306f2d541085108a798f552698829f4be",
+    "assets/boot-new.webp": "cb6d3963b8d2769c2de7378190941917ccba314c24635fc62a2de3665ac7f759",
     "assets/boot.png": "ebafc24d261aa9d245950a3d76dcaa6bc93963a7a9896829c9f27b8b09291a64",
     "assets/boot.webp": "08730c775efa91ae3f6d43f736a3cc4bf9c2efdd2c8d83a36cfc59bb2cfce333",
+    "assets/buddy-new.webp": "80ab04af10f075e7a4e467320d47cbc17b0b85eb12275009f4309fbaf0ecfda3",
     "assets/cubby-buddy.webp": "ffc6e9a14ae53c6d79c314a38e59e5056cee85d1deb20b941d0f9bb0144df559",
-    "assets/provenance.json": "75b9e8d0a1898733f7c336e6bc0933fe4ab4dda282262599424835615c4ba2df",
+    "assets/provenance.json": "b7f90a3ca29737198887618544e9ac40f308b2e092e41318ee76e9ae1bcd9415",
     "src/input.js": "9cbaac3b36737ac0588361e67e3fa7245d59c23051beb5b8f72dc86f6c6c9c9b",
     "src/readiness.js": "db047844130dffc3fbcc9761d0ae2ac06d202469f67f49748353662f6a057185",
     "src/resources.js": "ea47d53431deb9ea41d59a96d145ee2f53c3cd479677fd9343ad15d773bd85df",
-    "src/shell.css": "57834c6bf9cae0a889c2241cff0f44a6a8d1d6125a5d48de5554ace9ce22796a",
-    "src/shell.js": "03abe1da1bf2cd56bf92f393a0a533192361ebc2a277417b6211362c5faa99b2"
+    "src/shell.css": "3208a73e0c8b81ac177f910c2cda55fbe3f92cdaa2ac667bf0290c27709f6837",
+    "src/shell.js": "9718ccee7723af8dcab69a2ffde3b7cc09066754c205db63d06cf702e132863d"
   }
 }

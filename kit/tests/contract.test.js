@@ -225,9 +225,12 @@ test('the pages show the canvas at its own shape, never stretched to another', (
     for (const [rule, a, b] of aspects) assert.ok(same(a / b, W / H), `${page}: "${rule}" is not the canvas's ${W}x${H}`)
     for (const [rule, a, b = 1] of css.matchAll(/\*\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/g)) assert.ok(same(a / b, W / H), `${page}: "${rule}" sizes by another shape than ${W}x${H}`)
   }
-  const fit = read('index.html').match(/\.cubby-screen>canvas\.cubby-content\{object-fit:(\w+)\}/)
-  assert.ok(fit, 'index.html says how the Cubby Buddy shell\'s screen shows the canvas')
-  assert.equal(fit[1], W * 3 > H * 4 ? 'cover' : 'contain', 'in the shell\'s 4:3 screen a wider game shows its safe middle, a 4:3 game fits whole')
+  // The Cubby Buddy shell fits the canvas itself (contain/cover by shape, never stretched); a page forcing a fit would undo it.
+  assert.doesNotMatch(read('index.html'), /object-fit/, 'index.html leaves the fit to the shell')
+  const shellCss = read('kit/shell/src/shell.css')
+  assert.match(shellCss, /\.cubby-screen>canvas\.cubby-content\{[^}]*object-fit:contain/, 'the shell shows the canvas whole')
+  assert.doesNotMatch(shellCss, /object-fit:\s*fill/, 'the shell never stretches it')
+  assert.match(shellCss, /aspect-ratio:var\(--cubby-screen-aspect\)/, 'the shell\'s screen has its panel\'s shape (3:2 on the new Buddy)')
 })
 
 test('the view is handed the safe middle: the centred 4:3 part of the canvas, the whole height', () => {

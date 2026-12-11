@@ -14,9 +14,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101614}
 body{touch-action:none}
 html.bare body{display:grid;place-items:center}
 html.bare canvas#screen{width:min(100vw,calc(100vh * {{width}} / {{height}}));width:min(100vw,calc(100dvh * {{width}} / {{height}}));height:auto;aspect-ratio:{{width}}/{{height}};image-rendering:pixelated}
-/* The shell's screen is the Cubby Buddy's. The game keeps its own shape there, never stretched:
-   a canvas wider than the screen fills its height and loses equal sides (on the old Buddy's 4:3 screen a 3:2 game shows its safe middle, as the old Buddy does), one no wider fits whole. */
-.cubby-screen>canvas.cubby-content{object-fit:{{fit}}}
+/* The shell's screen is the new Buddy's 3:2 one, and the shell fits the canvas itself, keeping its shape:
+   a 3:2 game fills it, a 4:3 game is pillarboxed, never stretched. Nothing here overrides that. */
 </style>
 <canvas id="screen" width="{{width}}" height="{{height}}"></canvas>
 <script>

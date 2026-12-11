@@ -20,5 +20,49 @@
     "scripts/build-browser-boot.py": "1ebd2facf21b858c31f4485168f51ef7ec07b9e020fab19dc86d6a91ef1e18eb",
     "runtime/native/rg353v/boot-screen/boot-screen.py": "d27c6d595062b85a8ed3bc67ced30b40cd6687e4d24689d463217d72eaf77285",
     "rocknix/splash/splash-32.raw": "8e63b06b54ea253f5216037b3e7ee9c2522b7bd33c3eee51d7fc2c634402c5cc"
+  },
+  "new_buddy_boot": {
+    "repository": "https://github.com/davidguttman/handheld-os",
+    "commit": "8d8da5d105c942f037f47683892bfac6d4036f34",
+    "about": "The new Buddy's own 720x480 boot art (the 3:2 splash directory in rocknix/splash/, found by size) and an 80-frame lossless star overlay rendered by the handheld boot-screen renderer with its star table for this art.",
+    "generator": "scripts/sync-new-boot.py",
+    "files": {
+      "boot-new.png": {
+        "source": "preview.png (exact display sampling)",
+        "sha256": "2742e2b86a2fdd7be6dda3d7189b55a306f2d541085108a798f552698829f4be"
+      },
+      "boot-new.webp": {
+        "source": "native star renderer, 80 frames at 100 ms",
+        "sha256": "cb6d3963b8d2769c2de7378190941917ccba314c24635fc62a2de3665ac7f759"
+      }
+    },
+    "generator_inputs": {
+      "boot-screen.py": "be94979871de6a89f6db9f2d4425593bda9eff2704d76b7eca59af9e32f844b2",
+      "splash-32.raw": "c1a68e7d434448ea30bdd82cd71993991c7b126d64920d8f1d327a31f7655c4f"
+    }
+  },
+  "new_buddy_photo": {
+    "about": "The new Buddy's photograph (magenta-screen recipe): openai/gpt-image-2 edit of the maker's real front-on product photo of the new Buddy (yellow), straight-on, the display a flat #FF00FF on a flat #ECE6DC backdrop; scripts/key-photo.py cuts the backdrop to alpha (unmixed edges), keys the magenta to dark glass, measures the glass and writes lossy webp. The 3:2 screen is the glass's full width, centred in its height (glass 676x455, screen 676x450.67 in the 773x1460 photo). Hit targets measured from the photo's buttons.",
+    "model": "openai/gpt-image-2",
+    "reference": "maker front product photo, yellow (~/clawd/artifacts/cubby-buddy-listing/real/img16.jpg, cropped 2:3)",
+    "generated": "2026-12-10, 3 tries, the cleanest rectangle kept",
+    "files": {
+      "buddy-new.webp": {
+        "source": "art/buddy-new-magenta.png",
+        "sha256": "80ab04af10f075e7a4e467320d47cbc17b0b85eb12275009f4309fbaf0ecfda3",
+        "source_sha256": "130ea94d6a18e9f01f1e352278f7cdd64f15238c77ade2b390fa328038ffa948"
+      }
+    },
+    "generator": "scripts/key-photo.py",
+    "photo": [
+      773,
+      1460
+    ],
+    "glass": [
+      48,
+      127,
+      676,
+      455
+    ]
   }
 }

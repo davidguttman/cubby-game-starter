@@ -42,7 +42,8 @@ DISCOVERY = {'cover.png': 'art/cover.png', 'trailer.webm': 'art/trailer.webm'}
 ASSET = re.compile(r'''(['"`])((?:audio|art)/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+)\1''')
 NOT_SHIPPED = ('audio/source/', 'art/src/')
 # The website also serves the browser page and what only it loads: the scripted player and the recorder.
-# index.html on the site shows the game in the Cubby Buddy shell (kit/shell/); the shell loads its stylesheet and boot pictures by URL.
+# index.html on the site shows the game in the Cubby Buddy shell (kit/shell/); the shell loads its stylesheet, photographs and
+# boot pictures by URL (names chosen in its code), so every picture in kit/shell/assets/ is served too.
 SITE_EXTRA = ['index.html', 'kit/bot.js', 'kit/capture.js', 'tests/player.js', 'kit/shell/src/shell.css', 'kit/shell/assets/boot.png', 'kit/shell/assets/boot.webp']
 # Most a release may hold, unless game.toml says otherwise under [budget]. 166 files made one game slow to install.
 BUDGET = {'files': 120, 'bytes': 40 * 1024 * 1024}
@@ -153,6 +154,9 @@ def site_names(root=ROOT):
     for name in SITE_EXTRA:
         if (root / name).is_file():
             names.update(graph(root, name))
+    shell = root / 'kit/shell/assets'
+    if shell.is_dir():
+        names.update(p.relative_to(root).as_posix() for p in shell.iterdir() if p.suffix in ('.png', '.webp'))
     return sorted(names)
 
 

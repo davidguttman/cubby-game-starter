@@ -18,10 +18,9 @@ if (!Array.isArray(game.canvas) || !isSize(game.canvas[0], game.canvas[1])) {
 }
 
 const escapeHtml = (text) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-// fit: how the Cubby Buddy shell's screen (4:3 until it gets the new Buddy's) shows the canvas: a wider one fills its
-// height and loses equal sides (the safe middle, as on the old Buddy), never stretched.
-const fit = game.canvas[0] * 3 > game.canvas[1] * 4 ? 'cover' : 'contain'
-const values = { id: game.id, title: escapeHtml(game.title), width: game.canvas[0], height: game.canvas[1], fit }
+// How the Cubby Buddy shell's screen shows the canvas is the shell's own (kit/shell/, cubby-buddy-shell 0.2.0+):
+// the new Buddy's 3:2 screen, a 3:2 game whole, a 4:3 game pillarboxed, never stretched. The pages set no fit.
+const values = { id: game.id, title: escapeHtml(game.title), width: game.canvas[0], height: game.canvas[1] }
 const manifest = JSON.parse(read('kit/manifest.json'))
 
 for (const page of ['index.html', 'play.html']) {
