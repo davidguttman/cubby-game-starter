@@ -4,7 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, existsSync } from 'node:fs'
 import { parts } from '../main.js'
-import { assemble, SIZES } from '../runtime.js'
+import { assemble, SIZES, OLD_SIZES } from '../runtime.js'
+import { safe, problem } from '../canvas.js'
 import { STEP } from '../loop.js'
 import { BUTTONS } from '../input.js'
 import { memoryStore } from '../save.js'
@@ -176,7 +177,7 @@ test('the version is the same in VERSION and in the code, and looks like 1.2.3',
   assert.equal(make().game.version, G.VERSION)
 })
 
-test('the title shows the version: small, bottom right, light inside a dark outline', () => {
+test('the title shows the version: small, bottom right of the safe middle, light inside a dark outline', () => {
   const { game, canvas } = make(); game.tick(STEP)
   const { unit, cells, x, y, w, h } = versionLayout(G.VERSION, W, H)
   const light = canvas.rects.filter(r => r.color === LIGHT && r.w === unit && r.h === unit && r.alpha === 1)
@@ -189,8 +190,9 @@ test('the title shows the version: small, bottom right, light inside a dark outl
   const from = canvas.rects.length - cells.length * 2
   for (const [cx, cy] of cells) assert.ok(canvas.rects.slice(from).some(r => r.color === DARK && r.alpha === 1 && r.x === cx - unit && r.y === cy - unit && r.w === unit * 3 && r.h === unit * 3))
   assert.ok(contrast(LIGHT, DARK) >= 7, 'light on dark is easy to read')
-  assert.ok(Number.isInteger(unit) && unit >= 1 && h === 5 * unit, 'numerals are five game pixels tall at 160 wide')
-  assert.ok(x - unit >= W / 2 && y - unit >= H / 2 && x + w + unit <= W && y + h + unit <= H, 'bottom right, all of it on screen')
+  assert.ok(Number.isInteger(unit) && unit >= 1 && h === 5 * unit, 'numerals are five game pixels tall at 120 high')
+  const middle = safe(W, H)
+  assert.ok(x - unit >= middle.x + middle.w / 2 && y - unit >= H / 2 && x + w + unit <= middle.x + middle.w && y + h + unit <= H, 'bottom right of the safe middle, so the old Buddy\'s crop keeps all of it')
 })
 
 test('the version is on the title every time the title comes back', () => {
@@ -203,12 +205,38 @@ test('the version is on the title every time the title comes back', () => {
 
 // ---- check 5: the canvas
 
-test('the canvas is 4:3 and fills 640x480 by a whole number', () => {
-  assert.ok(SIZES.some(([w, h]) => w === W && h === H), `${W}x${H} is not 640x480, 320x240 or 160x120`)
-  assert.equal(W * 3, H * 4); assert.equal(640 % W, 0); assert.equal(480 % H, 0); assert.equal(640 / W, 480 / H)
+test('the canvas is 3:2 at the height of an old size (a game made before kit 0.10.0 may still be 4:3)', (t) => {
+  const old = OLD_SIZES.some(([w, h]) => w === W && h === H)
+  assert.ok(old || SIZES.some(([w, h]) => w === W && h === H), `${W}x${H} is not 720x480, 360x240, 270x180 or 180x120`)
+  if (old) t.diagnostic(`warning: ${problem(W, H)}`)
+  else assert.equal(W * 2, H * 3)
   for (const page of ['index.html', 'play.html']) assert.ok(read(page).includes(`<canvas id="screen" width="${W}" height="${H}">`), `${page} has the same canvas`)
-  assert.throws(() => assemble(parts, { canvas: stubCanvas(240, 180), saves: memoryStore(), frames: null }), /canvas must be/)
-  assert.throws(() => assemble(parts, { canvas: stubCanvas(214, 160), saves: memoryStore(), frames: null }), /canvas must be/)
+  for (const [w, h] of [[240, 160], [214, 160], [300, 200], [240, 180]]) assert.throws(() => assemble(parts, { canvas: stubCanvas(w, h), saves: memoryStore(), frames: null }), /canvas must be/, `${w}x${h} is refused`)
+})
+
+// Both pages size the canvas from its own width and height. A page pinned to another shape (4:3 before kit 0.10.1)
+// stretches the picture on a plain page and boxes it inside Cubby, so the new Buddy's 3:2 screen is never filled.
+test('the pages show the canvas at its own shape, never stretched to another', () => {
+  const same = (a, b) => Math.abs(a - b) < 1e-9
+  for (const page of ['index.html', 'play.html']) {
+    const css = [...read(page).matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n')
+    const aspects = [...css.matchAll(/aspect-ratio\s*:\s*([\d.]+)\s*\/\s*([\d.]+)/g)]
+    assert.ok(aspects.length, `${page} gives the canvas an aspect-ratio`)
+    for (const [rule, a, b] of aspects) assert.ok(same(a / b, W / H), `${page}: "${rule}" is not the canvas's ${W}x${H}`)
+    for (const [rule, a, b = 1] of css.matchAll(/\*\s*([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/g)) assert.ok(same(a / b, W / H), `${page}: "${rule}" sizes by another shape than ${W}x${H}`)
+  }
+  const fit = read('index.html').match(/\.cubby-screen>canvas\.cubby-content\{object-fit:(\w+)\}/)
+  assert.ok(fit, 'index.html says how the Cubby Buddy shell\'s screen shows the canvas')
+  assert.equal(fit[1], W * 3 > H * 4 ? 'cover' : 'contain', 'in the shell\'s 4:3 screen a wider game shows its safe middle, a 4:3 game fits whole')
+})
+
+test('the view is handed the safe middle: the centred 4:3 part of the canvas, the whole height', () => {
+  let seen = null
+  const spy = { ...parts, draw: { ...parts.draw, draw: (ctx, frame) => { seen = frame; parts.draw.draw(ctx, frame) } } }
+  const { game } = make({}, spy); game.tick(STEP)
+  assert.deepEqual({ ...seen.safe }, { ...safe(W, H) })
+  const { x, y, w, h } = seen.safe
+  assert.equal(y, 0); assert.equal(h, H); assert.equal(w * 3, h * 4); assert.equal(x * 2 + w, W, 'centred')
 })
 
 // ---- check 6: saves

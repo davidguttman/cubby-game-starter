@@ -1,5 +1,7 @@
-// The version on the title: small, bottom right, and readable on any picture, because every light
-// pixel sits inside a dark outline. Drawn with rectangles; there is no text drawing in a game.
+// The version on the title: small, bottom right of the safe middle (kit/canvas.js, so the old Buddy's crop keeps it),
+// and readable on any picture, because every light pixel sits inside a dark outline. Drawn with rectangles; there is
+// no text drawing in a game.
+import { safe } from './canvas.js'
 export const LIGHT = '#fff4d6'
 export const DARK = '#1a2412'
 const GLYPHS = {
@@ -12,9 +14,10 @@ export const VERSION_FORM = /^\d+\.\d+\.\d+$/
 // Where the version goes, in canvas pixels: { unit, x, y, w, h, cells } with one [x, y] per lit cell.
 export function versionLayout (version, W, H) {
   if (!VERSION_FORM.test(version)) throw Error(`A version looks like 1.2.3, not "${version}"`)
-  const unit = Math.max(1, Math.round(W / 160))
+  const unit = Math.max(1, Math.round(H / 120))
+  const middle = safe(W, H)
   const w = (version.length * 4 - 1) * unit; const h = 5 * unit
-  const x = W - w - 4 * unit; const y = H - h - 4 * unit
+  const x = middle.x + middle.w - w - 4 * unit; const y = H - h - 4 * unit
   const cells = []
   ;[...version].forEach((ch, n) => {
     const bits = GLYPHS[ch]

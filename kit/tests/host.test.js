@@ -23,7 +23,7 @@ function fakeWindow ({ search = '', hash = '' } = {}) {
     style: {}, listeners: {},
     addEventListener (type, fn) { (canvas.listeners[type] ??= []).push(fn) },
     removeEventListener () {},
-    getBoundingClientRect: () => ({ width: 640, height: 480 })
+    getBoundingClientRect: () => ({ width: 720, height: 480 }) // the new Buddy's screen
   })
   const document = {
     hidden: false,
@@ -266,7 +266,7 @@ test('?bot fails on a page error, on a game that will not end, and on a window w
 test('both pages show the canvas at whole multiples of its size', () => {
   for (const make of [cubby, browser]) {
     const { canvas } = make()
-    assert.equal(canvas.style.width, Math.floor(640 / W) * W + 'px')
+    assert.equal(canvas.style.width, Math.floor(720 / W) * W + 'px')
   }
 })
 

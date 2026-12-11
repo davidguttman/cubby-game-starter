@@ -21,8 +21,9 @@ import { createNullAudio } from './audio.js'
 import { createArt } from './art.js'
 import { createRecords } from './records.js'
 import { createHints } from './hints.js'
+import { SIZES, OLD_SIZES, isSize, isOldSize, safe as safeOf, sizeList } from './canvas.js'
 
-export const SIZES = Object.freeze([[640, 480], [320, 240], [160, 120]])
+export { SIZES, OLD_SIZES } // kit/canvas.js: 3:2 for every game; the old 4:3 sizes still run for games made before 0.10.0
 const freeze = (v) => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v) } return v }
 const browserFrames = () => (typeof requestAnimationFrame === 'function'
   ? { request: (fn) => requestAnimationFrame(fn), cancel: (h) => cancelAnimationFrame(h) }
@@ -48,10 +49,11 @@ export function assemble (parts, opts = {}) {
   } = opts
   if (!VERSION_FORM.test(G.VERSION)) throw Error(`VERSION must look like 1.2.3, not "${G.VERSION}"`)
   if (!scratch && !saves) throw Error('A game needs a save store: pass saves, or scratch: true')
-  let ctx = null; let W = 0; let H = 0
+  let ctx = null; let W = 0; let H = 0; let SAFE = null
   if (canvas) {
     W = canvas.width; H = canvas.height
-    if (!SIZES.some(([w, h]) => w === W && h === H)) throw Error(`The canvas must be 640x480, 320x240 or 160x120, not ${W}x${H}`)
+    if (!isSize(W, H) && !isOldSize(W, H)) throw Error(`The canvas must be ${sizeList()} (3:2), not ${W}x${H}`)
+    SAFE = safeOf(W, H)
     ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false
   }
   const theSeed = random ? null : (Number.isFinite(seed) ? seed >>> 0 : Math.floor(Math.random() * 4294967296))
@@ -189,7 +191,7 @@ export function assemble (parts, opts = {}) {
     for (const name of queue.splice(0)) if (live) sound.play(name, clock.now)
     const events = fresh; fresh = []
     if (!ctx) return
-    const frame = { screen, paused: paused ? { cursor: paused.cursor } : null, time: clock.now, W, H, version: G.VERSION, save: S, play: playing ? rules.state : null, events, art, trailer, hint: playing && !paused ? hints.current : null }
+    const frame = { screen, paused: paused ? { cursor: paused.cursor } : null, time: clock.now, W, H, safe: SAFE, version: G.VERSION, save: S, play: playing ? rules.state : null, events, art, trailer, hint: playing && !paused ? hints.current : null }
     D.draw(ctx, frame)
     if (screen === 'title') drawVersion(ctx, G.VERSION, W, H)
     if (paused) (D.drawPause || drawPause)(ctx, frame)

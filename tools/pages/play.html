@@ -8,9 +8,11 @@
      kit/core/ holds Cubby's own host files, untouched (kit/core/CORE.json names the commit).
      Cubby adds its own system menu and on-screen pad; the game has neither. -->
 <link rel="stylesheet" href="kit/core/screen.css">
-<!-- kit/core/screen.css pins the canvas to 3:2. Games are 4:3, the shape of the Cubby Buddy's 640 by 480 screen. -->
+<!-- The canvas keeps the game's own shape, {{width}} by {{height}} (3:2 since kit 0.10.0; a game made before keeps its 4:3), never stretched.
+     Cubby's own frame (object-fit) then fills the new Buddy's 3:2 screen, or crops the sides to the safe middle on the old Buddy. -->
 <style>
-canvas#screen{width:min(100vw,calc(100vh * 4 / 3));width:min(100vw,calc(100dvh * 4 / 3));aspect-ratio:4/3}
+canvas#screen{width:min(100vw,calc(100vh * {{width}} / {{height}}));width:min(100vw,calc(100dvh * {{width}} / {{height}}));height:auto;aspect-ratio:{{width}}/{{height}}}
+body:has(.game-controls:not([hidden])) canvas#screen{width:min(94vw,calc((100vh - var(--game-controls-height) - var(--controls-bottom) - 32px) * {{width}} / {{height}}));width:min(94vw,calc((100dvh - var(--game-controls-height) - var(--controls-bottom) - 32px) * {{width}} / {{height}}))}
 </style>
 <canvas id="screen" width="{{width}}" height="{{height}}"></canvas>
 <script src="kit/core/preferences.js"></script>

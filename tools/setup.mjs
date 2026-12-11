@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { parseToml } from '../kit/toml.js'
+import { SIZES, isSize, problem } from '../kit/canvas.js'
 
 const ROOT = new URL('../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8')
@@ -11,13 +12,16 @@ const game = parseToml(read('game.toml'))
 
 if (!/^[a-z0-9][a-z0-9-]*$/.test(game.id || '')) throw Error('game.toml: id must be lowercase letters, digits and dashes')
 if (typeof game.title !== 'string' || !game.title.trim()) throw Error('game.toml: title is missing')
-const sizes = [[640, 480], [320, 240], [160, 120]]
-if (!Array.isArray(game.canvas) || !sizes.some(([w, h]) => game.canvas[0] === w && game.canvas[1] === h)) {
-  throw Error('game.toml: canvas must be [640, 480], [320, 240] or [160, 120]')
+// Cubby games are 3:2 (the new Buddy's 720x480 screen): one of kit/canvas.js's SIZES. The old 4:3 sizes are refused.
+if (!Array.isArray(game.canvas) || !isSize(game.canvas[0], game.canvas[1])) {
+  throw Error(`game.toml: canvas must be ${SIZES.map(([w, h]) => `[${w}, ${h}]`).join(', ')}` + (Array.isArray(game.canvas) && game.canvas.length === 2 ? `. ${problem(game.canvas[0], game.canvas[1])}` : ''))
 }
 
 const escapeHtml = (text) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
-const values = { id: game.id, title: escapeHtml(game.title), width: game.canvas[0], height: game.canvas[1] }
+// fit: how the Cubby Buddy shell's screen (4:3 until it gets the new Buddy's) shows the canvas: a wider one fills its
+// height and loses equal sides (the safe middle, as on the old Buddy), never stretched.
+const fit = game.canvas[0] * 3 > game.canvas[1] * 4 ? 'cover' : 'contain'
+const values = { id: game.id, title: escapeHtml(game.title), width: game.canvas[0], height: game.canvas[1], fit }
 const manifest = JSON.parse(read('kit/manifest.json'))
 
 for (const page of ['index.html', 'play.html']) {

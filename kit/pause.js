@@ -15,7 +15,7 @@ const PLAY = ['1000000', '1110000', '1111100', '1111111', '1111100', '1110000', 
 const EXIT = ['1111000', '1001000', '1001010', '1000111', '1001010', '1001000', '1111000']
 
 export function drawPause (ctx, frame) {
-  const { W, H } = frame; const u = Math.max(1, Math.round(W / 160))
+  const { W, H } = frame; const u = Math.max(1, Math.round(H / 120)) // centred, so inside the safe middle
   ctx.globalAlpha = 0.6; ctx.fillStyle = '#0c1410'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1
   // The game's own signs, once it has them: sprites named pause-play and pause-exit, the chosen one raised a little.
   const art = frame.art
