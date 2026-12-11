@@ -1,5 +1,13 @@
 {
-  "prompt": "Title screen for a gentle kids' game. A winding dirt path through a cozy twilight meadow at the edge of a forest, three paper lanterns on short wooden posts along the path, one of them glowing warm gold, a few fireflies, deep blue-violet sky with stars. Across the upper third, big friendly hand-lettered pixel-art logo text reading exactly \"Lantern Path\" in warm gold with a dark outline. No other text, no UI, no people.",
-  "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
-  "out": "art/title.png", "width": 320, "height": 240
+  "prompt": "Widen this pixel-art title screen to a 3:2 picture by adding more of the same scene on the left and on the right. Keep the existing picture unchanged in the middle: the same \"Lantern Path\" lettering, lanterns, path, meadow, forest and starry twilight sky, same size and place, at the full height. The new sides continue the meadow, the forest edge, the winding path's surroundings and the sky naturally to both edges, in the exact same chunky 16-bit pixel-art style and palette. No new text, no frames, no borders, no new lanterns, no people.",
+  "aspect": "3:2",
+  "size": "1536x1024",
+  "model": "openai/gpt-image-2",
+  "out": "art/title.png",
+  "width": 360,
+  "height": 240,
+  "refs": [
+    "art/src/title-4x3.png"
+  ],
+  "note": "0.3.0: an edit of the 0.2.0 4:3 title (art/src/title-4x3.png, made from the first prompt in this file's history) widened to 3:2, shrunk to 360x240 with a box filter. The model re-laid the scene a little wider rather than keeping the middle byte for byte; the lettering (x 45..312) stays inside the safe middle (x 20..340) and the kit draws the version in its bottom right. A new game paints its title at 3:2 from the start, lettering inside the safe middle."
 }

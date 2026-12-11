@@ -1,6 +1,14 @@
 {
-  "prompt": "Paint a game background. The first picture is a block sketch of the exact layout: copy its bands exactly in the same places and proportions. Top band: calm deep blue-violet starry twilight sky. Next band: a dark forest tree line in silhouette. Next band: a twilight meadow of short grass. The tan band: a flat dirt path running straight across from edge to edge. Bottom band: a grass edge with a few tiny flowers. The white outlined boxes mark where game sprites will stand later: inside them paint only plain meadow and path, nothing else, and draw no white lines or boxes anywhere. Use the second picture only for the style, palette and pixel size. No lanterns, no posts, no characters, no text.",
-  "refs": ["art/src/ground-block.png", "art/title.png"],
-  "aspect": "4:3", "size": "2K", "model": "openai/gpt-image-2",
-  "out": "art/ground.png", "width": 320, "height": 240
+  "prompt": "Paint a game background, wide 3:2. The first picture is a block sketch of the exact layout: copy its bands exactly in the same places and proportions. Top band: calm deep blue-violet starry twilight sky. Next band: a dark forest tree line in silhouette. Next band: a twilight meadow of short grass. The tan band: a flat dirt path running straight across from edge to edge. Bottom band: a grass edge with a few tiny flowers. The white outlined boxes mark where game sprites will stand later: inside them paint only plain meadow and path, nothing else, and draw no white lines or boxes anywhere. The scene runs on to both side edges: trees, meadow and path continue all the way, no borders, no frames. Use the second picture only for the style, palette and pixel size: chunky 16-bit pixel art. No lanterns, no posts, no characters, no text.",
+  "refs": [
+    "art/src/ground-block.png",
+    "art/src/title-4x3.png"
+  ],
+  "aspect": "3:2",
+  "size": "1536x1024",
+  "model": "openai/gpt-image-2",
+  "out": "art/ground.png",
+  "width": 360,
+  "height": 240,
+  "note": "0.3.0: repainted at 3:2 from the 360x240 block sketch (node tools/block.mjs), shrunk to 360x240 with a box filter. The whole width is painted scene; the lanterns stand in the safe middle (x 20..340)."
 }

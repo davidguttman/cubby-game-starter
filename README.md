@@ -44,11 +44,29 @@ python3 -m http.server 8000      then open http://localhost:8000/ (keys: arrows,
 | `hosting.toml` | What your static host must be set to: the build command, the publish folder, the header rules. |
 | `VERSION` | The release version. Keep `VERSION` in `src/game.js` equal to it (a test checks). |
 
+## The screen: 3:2, with a safe middle
+
+Cubby games are 3:2: the new Buddy's screen is 720 by 480. The canvas in `game.toml` is one of 720x480, 360x240,
+270x180 or 180x120 (`kit/canvas.js`; `tools/setup.mjs` refuses anything else). Lantern Path is 360x240, shown 2x.
+
+- **The safe middle** is the centred 4:3 part of the canvas, the whole height: x 20..340 here (`SAFE` in
+  `src/layout.js`, `frame.safe` in the view, `safe(W, H)` in `kit/canvas.js`). Everything a kid needs stays inside
+  it: the player, targets, the cursor, hints, menus, the HUD. The kit draws the version on the title and the pause
+  signs inside it too.
+- **The old Buddy** has a 4:3 screen. It shows the canvas at full height and crops the sides to the safe middle,
+  so the game must play completely from the middle alone.
+- **The sides are real art**: every full-screen picture (title, rooms) is painted 3:2, edge to edge, so the sides
+  are more of the scene. Never a black or flat band.
+- **Widen, never cut.** Moving a 4:3 game: keep its height, grow its width to 3:2, keep today's picture as the
+  safe middle and paint the new sides.
+- `tests/game.test.js` fails a sprite drawn outside the safe middle and a full-screen picture that is not the
+  canvas size.
+
 ## Pictures: pixel art, made this way
 
 Make it pixel art: chunky 16-bit pixels like a SNES or Game Boy Advance game. It is what image models do well
 when the result is shrunk by whole numbers, and it looks sharp on the handheld's small screen. Paintings,
-3D renders and cut-paper styles go soft and muddy at 320 by 240.
+3D renders and cut-paper styles go soft and muddy at 360 by 240.
 
 Every picture comes from an image model, with a recipe in `art/recipes/` that says how to make it again
 (its prompt, its reference pictures and the model). `art/style/style.txt` is one style line added to every prompt.
@@ -64,7 +82,8 @@ Follow these steps in order. The sample, Lantern Path, was made exactly this way
 4. **Paint each screen** with the block sketch and the approved mock as reference pictures: "The first picture
    is the exact layout: copy its bands and boxes in the same places. Inside the outlined boxes paint only plain
    ground. Use the second picture only for style." See `art/recipes/ground.json`. Shrink the result to the
-   canvas size (320 by 240) with a box filter and save it under `art/`. One painted picture per screen.
+   canvas size (360 by 240) with a box filter and save it under `art/`. One painted picture per screen, 3:2,
+   painted edge to edge.
 5. **Sprites** are separate from the screens: a sheet on a flat, plain background in an even grid, one per cell,
    with space between, all at one scale. Name the cells in its recipe (`names`, `cols`, `rows`, `height` in game
    pixels), then run
