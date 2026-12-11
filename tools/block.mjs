@@ -1,4 +1,4 @@
-// Draws each block sketch in src/layout.js (BLOCKS) as a flat-colour PNG: art/src/<name>-block.png, 1280 pixels wide.
+// Draws each block sketch in src/layout.js (BLOCKS) as a flat-colour PNG: art/src/<name>-block.png, about 1280 pixels wide (the canvas times a whole number: 1440 for 360x240).
 // Give it to the image model as a reference with the approved mock, and ask it to paint the room in the mock's style
 // "following the layout of the block sketch exactly", then shrink the painting to the canvas size.
 //   node tools/block.mjs            every sketch          node tools/block.mjs ground    one

@@ -1,13 +1,15 @@
 // The view. It reads a frame and paints it; it changes nothing.
 //   frame.screen   'title' or 'game'        frame.play    the rules' state (null on the title)
-//   frame.W .H     the canvas size          frame.save    the player's save
+//   frame.W .H     the canvas size (3:2)    frame.save    the player's save
+//   frame.safe     { x, y, w, h }: the centred 4:3 middle. Everything a kid needs is drawn inside it; the
+//                  pictures (title, ground) fill the whole canvas, so the sides are painted scene
 //   frame.time     game time in ms          frame.events  what the rules announced since the last frame
 //   frame.hint     { row, target } while a hint is due, else null (kit/hints.js)     frame.art  the pictures
 // The kit draws the version on the title and the pause menu on top of whatever this paints.
 // Every picture comes from art/ by name: nothing here draws a shape of its own.
 // Every position comes from src/layout.js, the same numbers the background was painted from (tools/block.mjs).
 import { CONTENT } from './content.js'
-import { FOOT, LANTERN, SPOTS } from './layout.js'
+import { FOOT, LANTERN, SIDE, SPOTS } from './layout.js'
 
 const middle = (n) => SPOTS[n].x + LANTERN.body // the middle of lantern n
 
@@ -32,7 +34,7 @@ export function draw (ctx, frame) {
     const n = CONTENT.findIndex(row => row.id === frame.play.row)
     const bob = Math.round(Math.sin(frame.time / 180) * 2)
     for (const s of ['left', 'right']) {
-      if (side === s || side === 'both') art.draw(ctx, side === 'both' ? 'sparkle' : 'firefly', middle(n) + (s === 'left' ? -44 : 44), FOOT - 42 + bob, { from: 'middle' })
+      if (side === s || side === 'both') art.draw(ctx, side === 'both' ? 'sparkle' : 'firefly', middle(n) + (s === 'left' ? -SIDE : SIDE), FOOT - 42 + bob, { from: 'middle' })
     }
   }
   // The hint, when the kit says one is due: a sparkle blinking under the lantern to act on. No words.
