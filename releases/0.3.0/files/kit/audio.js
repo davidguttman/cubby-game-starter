@@ -1,0 +1,244 @@
+// Sound. The rest of the kit talks to one small interface, and there are two things behind it:
+// createAudio (the real player, on a sound card a host hands in) and createNullAudio (no sound at
+// all, for tests of rules).   start()  stop()  suspend()  resume()  play(name, time)  track(name, time)  state  log
+//   start    the game has begun; from here sound may run
+//   suspend  go quiet and hold everything where it is (pause, sleep, a hidden tab)
+//   resume   carry on after a suspend
+//   stop     drop every sound and the music; nothing is left to carry on
+// state is 'off', 'running' or 'suspended': what the game wants, at once, whatever the sound card is
+// still doing. A name that is not in src/sounds.js is an error. log holds everything asked for, with
+// its game time, so a tool can compare what should have sounded with what did.
+//
+// The real player never makes a sound card itself: only browser.js and cubby.js do, and pass it in.
+//   silent    everything runs, same nodes, same log, with the volume at nothing
+//   capture   the whole mix goes to a recording (audio.stream) and nothing reaches the speakers
+//   trailer   the music runs at no volume: a trailer has one music bed, laid under the effects afterwards
+// Effects are instruments rendered to samples (instruments.js); recordings and music are files,
+// decoded to samples too, so every sound passes through the one mix that capture records.
+// Music is always a file. With its file missing a track is silent: nothing ever stands in for a tune.
+// A track may also name its stems: { file, stems: [file, ...], bar, ... }, the same loop split into
+// parts (drums, bass, melody), every file cut at the same points. Then the stems play together from
+// the same moment, and layers(n) sounds the first n of them; a change waits for the next bar line of
+// the loop and fades in over a quarter of a bar, so the parts never drift and never come in mid-bar.
+// The whole file is still the track's plain form: kit sound, the trailer bed, and the fallback when a
+// stem cannot be had.
+import { renderEffect, soundProblems, soundFiles, isFile } from './instruments.js'
+
+export const MASTER = 0.9 // the volume of the whole mix
+export const MUSIC = 0.6 // music sits under the effects
+export const FADE = 0.6 // seconds for one track to give way to the next
+const has = (table, name) => Object.prototype.hasOwnProperty.call(table, name)
+const unknown = (kind, name) => Error(`Unknown ${kind} "${name}": add it to src/sounds.js`)
+
+export function createNullAudio ({ sounds = {}, tracks = {}, silent = false, capture = false } = {}) {
+  const log = []; let state = 'off'; let now = null; let layers = null
+  const note = (op, more) => { log.push({ op, ...more }) }
+  return {
+    silent,
+    capture,
+    log,
+    get state () { return state },
+    get playing () { return now },
+    get layers () { return layers },
+    start () { if (state === 'off') { state = 'running'; note('start') } },
+    suspend () { if (state === 'running') { state = 'suspended'; note('suspend') } },
+    resume () { if (state === 'suspended') { state = 'running'; note('resume') } },
+    stop () { now = null; note('stop') },
+    play (name, time = 0) {
+      if (!has(sounds, name)) throw unknown('sound', name)
+      note('play', { name, time })
+    },
+    track (name, time = 0) {
+      if (name !== null && !has(tracks, name)) throw unknown('track', name)
+      now = name; note('track', { name, time })
+    },
+    layers (n, time = 0) { layers = n; note('layers', { n, time }) }
+  }
+}
+
+// context: an AudioContext, or anything shaped like one (a stand-in in tests, an offline one in tools).
+// fetchTrack(file): the bytes of a sound or music file as a promise, or null if it cannot be had.
+export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, silent = false, capture = false, trailer = false, fetchTrack = null, keep = 2000 } = {}) {
+  if (!context) throw Error('createAudio needs a sound card: pass context')
+  const problems = soundProblems({ SOUNDS: sounds, TRACKS: tracks, SCALE: scale })
+  if (problems.length) throw Error('src/sounds.js: ' + problems.join('; '))
+  const ctx = context; const log = []
+  const note = (op, more) => { log.push({ op, ...more }); if (log.length > keep) log.shift() }
+
+  // One mix: effects and music meet at master, and master goes to the speakers or to the recording, never both.
+  const master = ctx.createGain(); master.gain.value = silent ? 0 : MASTER
+  const music = ctx.createGain(); music.gain.value = trailer ? 0 : MUSIC; music.connect(master)
+  const effects = ctx.createGain(); effects.connect(master)
+  const tap = capture ? ctx.createMediaStreamDestination() : null
+  master.connect(tap || ctx.destination)
+
+  let state = 'off'; let want = null; let now = null // now: { name, source, gain, stems, at, def }, the track sounding
+  let layers = null // how many stems sound (null: all of them)
+  const live = new Set() // effects still sounding
+  const made = {} // effect name -> its samples as a buffer
+  const files = {} // file -> its buffer; null if it could not be had; not there while it is on its way
+  const missing = []
+
+  for (const [name, def] of Object.entries(sounds)) {
+    if (isFile(def)) continue
+    const samples = renderEffect(def, scale, ctx.sampleRate)
+    made[name] = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+    made[name].getChannelData(0).set(samples)
+  }
+  // Every file is asked for at once, so the title's music is ready as early as it can be.
+  const got = (file, buffer) => { files[file] = buffer || null; if (!buffer) missing.push(file); pump() }
+  const ready = Promise.all(soundFiles({ SOUNDS: sounds, TRACKS: tracks }).map(file =>
+    Promise.resolve().then(() => (fetchTrack ? fetchTrack(file) : null)).then(bytes => (bytes ? ctx.decodeAudioData(bytes) : null)).then(buffer => got(file, buffer), () => got(file, null))))
+
+  // Makes the sound card agree with what the game wants. A pause can overtake a change the card has
+  // not finished, so this looks once more when the card settles. It only ever moves towards `state`:
+  // after leaving, state is 'suspended', and nothing here can wake the card.
+  function settle (again = true) {
+    const on = state === 'running'; let turning = null
+    try {
+      if (on && ctx.state === 'suspended') turning = ctx.resume()
+      else if (!on && ctx.state === 'running') turning = ctx.suspend()
+    } catch (_) {}
+    if (turning && turning.then) turning.then(() => { if (again) settle(false) }, () => {})
+  }
+
+  function fadeOut (old) {
+    const at = ctx.currentTime; const g = old.gain.gain
+    g.cancelScheduledValues(at); g.setValueAtTime(g.value, at); g.linearRampToValueAtTime(0, at + FADE)
+    for (const source of old.sources) { try { source.stop(at + FADE + 0.05) } catch (_) {} }
+  }
+  // The next bar line of a stems track after the moment `at`, in the sound card's time. Bars are counted
+  // from loopStart (a loop is cut on a downbeat) and the loop's end is a bar line too.
+  function nextBar (track, at) {
+    const def = track.def; const from = def.loopStart || 0; const to = def.loopEnd || track.length
+    const bar = def.bars ? (to - from) / def.bars : def.bar
+    let p = at - track.at
+    if (p >= to) p = from + ((p - from) % (to - from))
+    const q = p - from
+    if (q < 0) return at - q
+    let k = Math.ceil((q + 0.01) / bar) * bar
+    if (k > to - from - 0.01) k = to - from
+    return at + (k - q)
+  }
+  // Sets each stem's gain to on or off: now (a track starting), or from the next bar line.
+  function mix (track, atOnce) {
+    const n = layers === null ? track.stems.length : layers
+    const at = ctx.currentTime; const bar = atOnce ? at : nextBar(track, at)
+    const def = track.def; const fade = atOnce ? 0 : (def.bars ? ((def.loopEnd || 0) - (def.loopStart || 0)) / def.bars : def.bar) / 4
+    track.stems.forEach((stem, i) => {
+      const to = i < n ? 1 : 0; const g = stem.gain.gain
+      if (atOnce) { g.setValueAtTime(to, at); stem.on = to; return }
+      if (stem.on === to) return
+      g.cancelScheduledValues(at); g.setValueAtTime(g.value, at); g.setValueAtTime(g.value, bar); g.linearRampToValueAtTime(to, bar + fade)
+      stem.on = to
+    })
+    if (!atOnce) note('layers', { n, at, bar })
+  }
+  // Brings the music round to the track wanted. The next track waits until it is decoded, so a
+  // change never opens a gap; then the two cross over. A track with no file yet is silence.
+  function pump () {
+    if (state === 'off') return
+    const def = want === null ? null : tracks[want]
+    const name = def ? want : null
+    if ((now ? now.name : null) === name) return
+    if (name && !has(files, def.file)) return
+    if (name && def.stems && def.stems.some(file => !has(files, file))) return // every part of it, or none
+    const buffer = name ? files[def.file] : null
+    const parts = name && def.stems && def.stems.every(file => files[file]) ? def.stems.map(file => files[file]) : null
+    const at = ctx.currentTime; const first = !now
+    if (now) { fadeOut(now); now = null }
+    if (!buffer && !parts) return
+    const gain = ctx.createGain()
+    const play = (buf, to) => {
+      const source = ctx.createBufferSource()
+      source.buffer = buf; source.loop = def.loop !== false
+      if (source.loop && def.loopEnd) { source.loopStart = def.loopStart || 0; source.loopEnd = def.loopEnd }
+      source.connect(to); return source
+    }
+    gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(def.gain ?? 1, at + (first ? 0.05 : FADE))
+    gain.connect(music)
+    const stems = parts ? parts.map(buf => { const g = ctx.createGain(); g.connect(gain); return { gain: g, source: play(buf, g), on: null } }) : null
+    const sources = stems ? stems.map(stem => stem.source) : [play(buffer, gain)]
+    const mine = { name, source: sources[0], sources, gain, stems, at, def, length: (parts || [buffer])[0].duration }; now = mine
+    if (stems) mix(mine, true)
+    for (const source of sources) source.start(at, 0) // every stem from the same moment
+    sources[0].onended = () => { if (now === mine) now = null } // a track that plays once is over
+    note('music', { name, at, ...(stems ? { stems: stems.length } : {}) })
+  }
+
+  return {
+    silent,
+    capture,
+    log,
+    context: ctx,
+    ready, // settles when every file has been decoded or given up on
+    get state () { return state },
+    get wanted () { return want },
+    get playing () { return now ? now.name : null }, // the track really sounding
+    get layers () { return layers }, // how many stems are wanted (null: all)
+    get stems () { return now && now.stems ? now.stems.map(stem => stem.on) : null }, // each stem of the track sounding: 1 on, 0 off (the bar it waits for counts as done)
+    get volume () { return master.gain.value },
+    get speakers () { return !tap },
+    get stream () { return tap ? tap.stream : null }, // with capture: the whole mix, for a recorder
+    get missing () { return [...missing] }, // files that could not be had
+    start () { if (state !== 'off') return; state = 'running'; note('start', { at: ctx.currentTime }); settle(); pump() },
+    suspend () { if (state !== 'running') return; state = 'suspended'; note('suspend', { at: ctx.currentTime }); settle() },
+    resume () { if (state !== 'suspended') return; state = 'running'; note('resume', { at: ctx.currentTime }); settle() },
+    // A host calls this on every press. A browser holds the sound card shut until the player has
+    // pressed something; this opens it then, and only while the game wants sound.
+    unlock () { if (state === 'running') settle() },
+    stop () {
+      for (const source of live) { try { source.stop() } catch (_) {} }
+      live.clear()
+      if (now) { for (const source of now.sources) { try { source.stop() } catch (_) {} } now = null }
+      want = null; note('stop', { at: ctx.currentTime })
+    },
+    play (name, time = 0) {
+      if (!has(sounds, name)) throw unknown('sound', name)
+      const def = sounds[name]; const buffer = isFile(def) ? files[def.file] : made[name]
+      note('play', { name, time, at: ctx.currentTime, ...(buffer ? {} : { lost: true }) }) // lost: its file is not here (yet)
+      if (!buffer || state !== 'running') return
+      const source = ctx.createBufferSource(); source.buffer = buffer
+      if (isFile(def) && def.gain !== undefined) { const gain = ctx.createGain(); gain.gain.value = def.gain; source.connect(gain); gain.connect(effects) } else source.connect(effects)
+      live.add(source); source.onended = () => live.delete(source)
+      source.start(ctx.currentTime)
+    },
+    track (name, time = 0) {
+      if (name !== null && !has(tracks, name)) throw unknown('track', name)
+      want = name; note('track', { name, time, at: ctx.currentTime }); pump()
+    },
+    // How many of a stems track's parts sound, from the next bar line. A track with no stems ignores it.
+    layers (n, time = 0) {
+      if (!(Number.isInteger(n) && n >= 0)) throw Error(`layers takes a whole number, not ${n}`)
+      if (n === layers) return
+      layers = n; note('layers', { n, time, at: ctx.currentTime })
+      if (now && now.stems) mix(now, false)
+    }
+  }
+}
+
+// What a sound log holds, in short: how often each sound was asked for and the tracks in order.
+export function soundSummary (log) {
+  const sounds = {}; const tracks = []; let lost = 0
+  for (const e of log) {
+    if (e.op === 'play') { sounds[e.name] = (sounds[e.name] || 0) + 1; if (e.lost) lost++ }
+    if (e.op === 'track' && tracks[tracks.length - 1] !== e.name) tracks.push(e.name)
+  }
+  return { sounds, tracks, music: log.filter(e => e.op === 'music').map(e => e.name), lost }
+}
+
+// Compares a sound log with what should have sounded. expected is a list of { name, by } for effects
+// and { track, by } for music, where `by` is the game time in ms it must have been asked for by
+// (leave it out for "at any time"), and `from` the earliest time that counts. Each log entry answers
+// one expectation. Returns what is missing or late; an empty list means everything was there.
+export function unheard (log, expected) {
+  const used = new Set(); const out = []
+  for (const want of [...expected].sort((a, b) => (a.by ?? Infinity) - (b.by ?? Infinity))) {
+    const op = want.track !== undefined ? 'track' : 'play'; const name = want.track !== undefined ? want.track : want.name
+    const at = log.findIndex((e, i) => !used.has(i) && e.op === op && e.name === name && e.time >= (want.from ?? -Infinity) && !e.lost)
+    if (at < 0) { out.push({ ...want, why: 'missing' }); continue }
+    used.add(at)
+    if (want.by !== undefined && log[at].time > want.by + 1e-6) out.push({ ...want, why: 'late', time: log[at].time })
+  }
+  return out
+}
