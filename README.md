@@ -98,7 +98,8 @@ Follow these steps in order. The sample, Lantern Path, was made exactly this way
 Also:
 - **The pause menu** draws sprites named `pause-play` and `pause-exit`: two signs (a play arrow, a little house).
 - **The title** is a painted picture with your own lettering of the game's name. The kit draws the version over it.
-- `art/cover.png` is the store cover: 4:3, 1440 by 1080, the game's name inside the middle two thirds.
+- `art/cover.png` is the store cover: 3:2 like the game, 1620 by 1080, the game's name inside the middle two thirds.
+  A 4:3 cover on a 3:2 game is pillarboxed on the new Buddy and never shows the sides.
 - Frame big and close: the main character and anything you act on should be large on the screen.
 - The art tests fail on a sprite sliced flat along a side, a sprite left with its background colour, and a
   picture with no recipe.
@@ -132,7 +133,8 @@ python3 kit/tools/release.py build      dist/site: the page, every release, /arc
 
 - Raise `VERSION` (and the constant in `src/game.js`) for every release. A released version never changes:
   `build` refuses changed bytes with no new version. Commit `releases/`.
-- `art/trailer.webm` is the store's attract video: 4:3 (640 by 480), 25 to 40 seconds of real play with the
+- `art/trailer.webm` is the store's attract video: 3:2, 720 by 480 (the whole canvas at one scale: 360x240 at 2x,
+  180x120 at 4x, 270x180 at 8/3), 25 to 40 seconds of real play with the
   music under it, ending on the title. `trailer.json` is the sample's shot list: a hook (the core action, about
   4 s), the same action a few more times, one shot per new place or surprise, the best moment short of the
   ending, then the title. Cuts of about 4 s, never two in a row from the same place. Record each shot from its

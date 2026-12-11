@@ -9,7 +9,7 @@
 //   kit.down(button) kit.fence() kit.title()
 import { CONTENT } from './content.js'
 
-export const VERSION = '0.3.0' // drawn on the title by the kit; a test keeps it equal to the VERSION file
+export const VERSION = '0.4.0' // drawn on the title by the kit; a test keeps it equal to the VERSION file
 export const SAVE_VERSION = 1 // raise it when the save changes shape, and add tests/saves/v<old>.json
 
 export function newSave () {
