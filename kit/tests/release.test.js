@@ -18,6 +18,31 @@ const tool = (...args) => spawnSync('python3', ['kit/tools/release.py', ...args]
 const found = tool('graph')
 const graph = found.status === 0 ? JSON.parse(found.stdout) : null
 
+test('a new game cannot ship a feed pointing back to the sample site', () => {
+  const check = spawnSync('python3', ['-B', '-c', `
+import json, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, 'kit/tools')
+from release import feed
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    host = root / 'hosting.toml'
+    (root / 'game.toml').write_text('id = "glacier-run"\\ntitle = "Glacier Run"')
+    host.write_text('hostnames = ["davidguttman.github.io/cubby-game-starter"]')
+    try:
+        feed(root)
+    except ValueError as error:
+        assert 'hosting.toml' in str(error)
+    else:
+        raise AssertionError('feed still links to the sample game')
+    host.write_text('hostnames = ["studio.example/games/glacier"]')
+    game, = json.loads(feed(root))
+    assert game['manifest_url'] == 'https://studio.example/games/glacier/arcade/manifest.json'
+`], { cwd: dir, encoding: 'utf8' })
+  assert.equal(check.status, 0, check.stderr)
+})
+
 test('what is installed is worked out from what the Cubby page loads, and every file of it is in the game', () => {
   assert.equal(found.status, 0, found.stderr)
   for (const name of ['play.html', 'kit/cubby.js', 'kit/main.js', 'kit/core/sdk.js', 'src/game.js', 'src/draw.js', 'src/sounds.js']) assert.ok(graph.files.includes(name), name + ' is loaded by the Cubby page and must be installed')

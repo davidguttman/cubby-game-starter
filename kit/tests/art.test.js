@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { parts } from '../main.js'
-import { artProblems, artFiles, createArt } from '../art.js'
+import { artProblems, artFiles, createArt, loadImages, unpacked } from '../art.js'
 import { ROOT, read, walk, code } from './stub.js'
 import { readPng, crop } from './png.js'
 
@@ -119,4 +119,37 @@ test('every sprite is the height the size table gives it', () => {
   }
   assert.deepEqual(bad, [], 'art/sizes.json and the sheet disagree: run `kit art cut`')
   for (const key of Object.keys(sizes)) if (typeof sizes[key] === 'number') assert.ok(Object.keys(sprites).some(n => family(n, { [key]: 1 })), `art/sizes.json names "${key}", which is not on the sheet`)
+})
+
+// ---- pictures are unpacked before the game starts (0.12.7)
+
+// A browser's Image, near enough: it arrives a moment after it is asked for.
+const fakeImages = (more = {}) => {
+  const asked = []
+  function Image () { const img = this; img.width = 8; img.height = 6; Object.defineProperty(img, 'src', { set (file) { img.file = file; asked.push(img); Promise.resolve().then(() => img.onload()) } }); Object.assign(img, more) }
+  return { Image, asked }
+}
+
+test('a host waits for every picture to be unpacked, and the game draws the unpacked one', async () => {
+  const order = []
+  const win = { ...fakeImages({ decode () { order.push('decode ' + this.file); return Promise.resolve() } }), createImageBitmap: (img) => { order.push('bitmap ' + img.file); return Promise.resolve({ bitmap: img.file, width: img.width, height: img.height }) } }
+  const { images, ready } = loadImages(win, ['art/a.png', 'art/b.png'])
+  assert.deepEqual(images, {}, 'nothing is in until it is unpacked')
+  await ready
+  assert.deepEqual(Object.keys(images).sort(), ['art/a.png', 'art/b.png'])
+  assert.equal(images['art/a.png'].bitmap, 'art/a.png', 'the bitmap, which the browser keeps unpacked')
+  assert.ok(order.indexOf('decode art/a.png') < order.indexOf('bitmap art/a.png'))
+})
+
+test('a browser that cannot unpack early, refuses, or never answers still starts the game with the picture as it arrived', async () => {
+  const plain = fakeImages(); const a = loadImages(plain, ['art/a.png']); await a.ready
+  assert.equal(a.images['art/a.png'], plain.asked[0], 'no decode, no bitmaps: the picture itself')
+  const refuses = { ...fakeImages({ decode: () => Promise.reject(Error('no')) }), createImageBitmap: () => Promise.reject(Error('no')) }
+  const b = loadImages(refuses, ['art/a.png']); await b.ready
+  assert.equal(b.images['art/a.png'], refuses.asked[0])
+  const wrong = { ...fakeImages(), createImageBitmap: () => Promise.resolve({ width: 1, height: 1 }) }
+  const c = loadImages(wrong, ['art/a.png']); await c.ready
+  assert.equal(c.images['art/a.png'], wrong.asked[0], 'a bitmap of the wrong size is not the picture')
+  const img = { width: 8, height: 6 }
+  assert.equal(await unpacked({ createImageBitmap: () => new Promise(() => {}) }, img, 20), img, 'never answered: the wait runs out')
 })

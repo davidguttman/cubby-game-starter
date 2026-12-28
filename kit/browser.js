@@ -63,7 +63,8 @@ export function boot ({ win = globalThis, id, create, shell = null }) {
     id,
     now: () => (win.Date ? win.Date.now() : 0), // only for the start and end of a run record
     seed: query.has('seed') ? Number(query.get('seed')) : null,
-    onQuit: () => win.dispatchEvent(new win.CustomEvent('handheld:quit'))
+    // A page around this one may take the game away: it cancels the event. Nobody did: the title stays, with its music.
+    onQuit: () => win.dispatchEvent(new win.CustomEvent('handheld:quit', { cancelable: true })) !== true
   })
   const password = () => { const word = fromHash(win.location.hash); if (word) game.jump(word) }
   password()

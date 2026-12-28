@@ -60,6 +60,15 @@ test('every button does something you can see, or says no, in every state on the
   assert.deepEqual(dead, [], 'a press that shows nothing: draw a response, or emit { t: "nope" } and shake')
 })
 
+test('every direction moves the hand on the pause menu: two signs, side by side or stacked', () => {
+  const mid = WORDS[Math.floor(WORDS.length / 2)]
+  for (const button of ['left', 'right', 'up', 'down']) {
+    const { game } = make(mid); tap(game, 'start'); const before = game.state.cursor
+    tap(game, button); assert.notEqual(game.state.cursor, before, `${button} did not move the hand`)
+    tap(game, button); assert.equal(game.state.cursor, before, `${button} again did not move it back`)
+  }
+})
+
 test('every button does something you can see, or says no, on the pause menu', () => {
   const dead = []
   for (const cursor of [0, 1]) {

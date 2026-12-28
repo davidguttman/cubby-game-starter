@@ -1,11 +1,11 @@
 // The pause menu: two signs and no words. Carry on (the first) or leave (the second).
-// Left and right choose, A picks, B or Start carries on. Its picture is the game's own: sprites named pause-play and
+// Any direction chooses (there are two signs, side by side in the kit's own picture, stacked in some games'), A picks, B or Start carries on. Its picture is the game's own: sprites named pause-play and
 // pause-exit on the sheet (or a drawPause exported by draw.js); the plain one below is the stand-in until then.
 export const SIGNS = Object.freeze(['play', 'exit'])
 
 // What a press does: { cursor, action } with action null, 'resume' or 'exit'.
 export function pausePress (cursor, button) {
-  if (button === 'left' || button === 'right') return { cursor: cursor ? 0 : 1, action: null }
+  if (button === 'left' || button === 'right' || button === 'up' || button === 'down') return { cursor: cursor ? 0 : 1, action: null } // two signs: every direction goes to the other
   if (button === 'b' || button === 'start') return { cursor, action: 'resume' }
   if (button === 'a') return { cursor, action: cursor === 0 ? 'resume' : 'exit' }
   return { cursor, action: null }

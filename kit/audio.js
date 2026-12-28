@@ -26,6 +26,7 @@ import { renderEffect, soundProblems, soundFiles, isFile } from './instruments.j
 
 export const MASTER = 0.9 // the volume of the whole mix
 export const MUSIC = 0.6 // music sits under the effects
+const TENDS = 20 // how many more times a card that will not carry on is asked (the game asks about twice a second)
 export const FADE = 0.6 // seconds for one track to give way to the next
 const has = (table, name) => Object.prototype.hasOwnProperty.call(table, name)
 const unknown = (kind, name) => Error(`Unknown ${kind} "${name}": add it to src/sounds.js`)
@@ -73,10 +74,14 @@ export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, 
   master.connect(tap || ctx.destination)
 
   let state = 'off'; let want = null; let now = null // now: { name, source, gain, stems, at, def }, the track sounding
+  let loaded = false // every file has arrived (or been given up on) and every effect is decoded
+  let owed = 0 // looks still owed to a card that was asked to carry on and has not (tend)
   let layers = null // how many stems sound (null: all of them)
   const live = new Set() // effects still sounding
   const made = {} // effect name -> its samples as a buffer
-  const files = {} // file -> its buffer; null if it could not be had; not there while it is on its way
+  const files = {} // file -> its buffer; null if it could not be had; not there while it is on its way (or let go)
+  const bytesOf = {} // file -> its compressed bytes, kept so a track let go can be decoded again; null if it could not be had
+  const decoding = new Set()
   const missing = []
 
   for (const [name, def] of Object.entries(sounds)) {
@@ -85,10 +90,28 @@ export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, 
     made[name] = ctx.createBuffer(1, samples.length, ctx.sampleRate)
     made[name].getChannelData(0).set(samples)
   }
-  // Every file is asked for at once, so the title's music is ready as early as it can be.
-  const got = (file, buffer) => { files[file] = buffer || null; if (!buffer) missing.push(file); pump() }
+  // Every file is fetched at once, so the title's music is ready as early as it can be. Effects are decoded at once
+  // (they are short and any may sound at any moment); music is decoded only while it is wanted. Decoded sound is raw
+  // samples, ~0.38 MB a second: a game that decoded every tune and kept it ran the RG34XXSP (1 GB, no swap) out of
+  // memory and froze it for seconds. A track given way is let go (its fading source keeps its own samples) and decoded
+  // again from its kept bytes if it comes back.
+  const effectFiles = new Set(Object.values(sounds).filter(isFile).map(def => def.file))
+  const trackFiles = new Set(soundFiles({ SOUNDS: {}, TRACKS: tracks }).filter(file => !effectFiles.has(file)))
+  const copy = (b) => { const c = b.slice ? b.slice(0) : b; if (b.file) c.file = b.file; return c } // decoding takes the bytes away
+  function decode (file) {
+    if (has(files, file) || decoding.has(file)) return
+    const bytes = bytesOf[file]
+    if (!bytes) { files[file] = null; if (!missing.includes(file)) missing.push(file); return }
+    decoding.add(file)
+    Promise.resolve().then(() => ctx.decodeAudioData(copy(bytes))).then(buffer => buffer, () => null).then(buffer => {
+      decoding.delete(file); files[file] = buffer || null; if (!buffer && !missing.includes(file)) missing.push(file); pump()
+    })
+  }
+  const fetched = (file, bytes) => { bytesOf[file] = bytes || null; if (!bytes && !missing.includes(file)) missing.push(file); if (effectFiles.has(file)) { decode(file); return new Promise(resolve => { const wait = () => (has(files, file) ? resolve() : setTimeout(wait, 0)); wait() }) } }
   const ready = Promise.all(soundFiles({ SOUNDS: sounds, TRACKS: tracks }).map(file =>
-    Promise.resolve().then(() => (fetchTrack ? fetchTrack(file) : null)).then(bytes => (bytes ? ctx.decodeAudioData(bytes) : null)).then(buffer => got(file, buffer), () => got(file, null))))
+    Promise.resolve().then(() => (fetchTrack ? fetchTrack(file) : null)).then(bytes => fetched(file, bytes), () => fetched(file, null)))).then(() => { loaded = true; pump() })
+  const filesOf = (def) => (def ? [def.file, ...(def.stems || [])] : [])
+  function letGo (def) { const keepNow = new Set(filesOf(def)); for (const file of trackFiles) if (!keepNow.has(file) && files[file]) delete files[file] }
 
   // Makes the sound card agree with what the game wants. A pause can overtake a change the card has
   // not finished, so this looks once more when the card settles. It only ever moves towards `state`:
@@ -96,7 +119,7 @@ export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, 
   function settle (again = true) {
     const on = state === 'running'; let turning = null
     try {
-      if (on && ctx.state === 'suspended') turning = ctx.resume()
+      if (on && ctx.state !== 'running' && ctx.state !== 'closed') turning = ctx.resume() // 'suspended', or WebKit's 'interrupted', which nothing else here would ever leave
       else if (!on && ctx.state === 'running') turning = ctx.suspend()
     } catch (_) {}
     if (turning && turning.then) turning.then(() => { if (again) settle(false) }, () => {})
@@ -141,12 +164,17 @@ export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, 
     const def = want === null ? null : tracks[want]
     const name = def ? want : null
     if ((now ? now.name : null) === name) return
+    if (name) { if (!(def.file in bytesOf) && trackFiles.has(def.file)) return; for (const file of filesOf(def)) if (file in bytesOf) decode(file) } // its bytes are still on their way
+    // The first tune waits for every other file to be in (its own decoding goes on meanwhile). A title whose picture
+    // is cut to its score starts when the score does, and by then nothing is still arriving behind it to make it stutter.
+    if (name && !loaded) return
     if (name && !has(files, def.file)) return
     if (name && def.stems && def.stems.some(file => !has(files, file))) return // every part of it, or none
     const buffer = name ? files[def.file] : null
     const parts = name && def.stems && def.stems.every(file => files[file]) ? def.stems.map(file => files[file]) : null
     const at = ctx.currentTime; const first = !now
     if (now) { fadeOut(now); now = null }
+    letGo(def) // every other tune: the one fading out keeps its own samples
     if (!buffer && !parts) return
     const gain = ctx.createGain()
     const play = (buf, to) => {
@@ -171,19 +199,37 @@ export function createAudio ({ context, sounds = {}, tracks = {}, scale = null, 
     capture,
     log,
     context: ctx,
-    ready, // settles when every file has been decoded or given up on
+    ready, // settles when every file has been fetched (or given up on) and every effect decoded; music decodes when wanted
     get state () { return state },
     get wanted () { return want },
     get playing () { return now ? now.name : null }, // the track really sounding
+    get loaded () { return loaded }, // every file is in; until then no tune starts
+    // Where that track is, by the sound card's own clock: { name, ms } with ms its place in the file (inside the loop once it
+    // has gone round). null while nothing sounds. A picture cut to a tune reads this, since the game's clock and the card's drift.
+    get position () {
+      if (!now || state !== 'running') return null
+      const def = now.def; let s = Math.max(0, ctx.currentTime - now.at)
+      if (def.loop !== false) { const from = def.loopEnd ? (def.loopStart || 0) : 0; const to = def.loopEnd || now.length; if (to > from && s >= to) s = from + (s - from) % (to - from) }
+      return { name: now.name, ms: s * 1000 }
+    },
     get layers () { return layers }, // how many stems are wanted (null: all)
     get stems () { return now && now.stems ? now.stems.map(stem => stem.on) : null }, // each stem of the track sounding: 1 on, 0 off (the bar it waits for counts as done)
     get volume () { return master.gain.value },
     get speakers () { return !tap },
     get stream () { return tap ? tap.stream : null }, // with capture: the whole mix, for a recorder
     get missing () { return [...missing] }, // files that could not be had
+    get decoded () { return Object.keys(files).filter(file => files[file]) }, // the files held as samples right now
     start () { if (state !== 'off') return; state = 'running'; note('start', { at: ctx.currentTime }); settle(); pump() },
     suspend () { if (state !== 'running') return; state = 'suspended'; note('suspend', { at: ctx.currentTime }); settle() },
-    resume () { if (state !== 'suspended') return; state = 'running'; note('resume', { at: ctx.currentTime }); settle() },
+    resume () { if (state !== 'suspended') return; state = 'running'; note('resume', { at: ctx.currentTime }); owed = TENDS; settle() },
+    // The game calls this now and then while it runs. A card asked to carry on after a pause or the host's menu may refuse
+    // once (its output was busy) and say nothing more; settle looks twice and then nobody asked again, so the game played on
+    // in silence. This asks again, a bounded number of times after each carry-on, and never when the game wants quiet.
+    tend () {
+      if (state !== 'running' || !owed) return
+      if (ctx.state === 'running') { owed = 0; return }
+      owed--; note('tend', { card: ctx.state, at: ctx.currentTime }); settle(false)
+    },
     // A host calls this on every press. A browser holds the sound card shut until the player has
     // pressed something; this opens it then, and only while the game wants sound.
     unlock () { if (state === 'running') settle() },

@@ -64,12 +64,28 @@ export function createArt ({ SHEET = null, PICTURES = {} } = {}, images = null) 
 
 // For a host: starts loading every picture file and says when they are all in. images fills as they
 // arrive; ready is a promise, or null when the game has no pictures (then nothing waits).
+// "In" means unpacked, not only arrived. A browser keeps an arrived picture packed until it is first drawn, and unpacks
+// it right then, in the middle of a frame; short of memory it may also throw the unpacked picture away and do it again.
+// A film that shows a new picture every second or two froze at each one on a 1 GB handheld. So each picture is unpacked
+// here, before the first frame, and held as a bitmap the browser keeps; where it cannot be, the picture itself is used.
+const UNPACK_WAIT = 4000 // ms; a browser that never answers must not keep the game from starting
+export function unpacked (win, img, limit = UNPACK_WAIT) {
+  if (typeof img.decode !== 'function' && typeof win.createImageBitmap !== 'function') return Promise.resolve(img) // nothing here can unpack it early
+  const asked = Promise.resolve()
+    .then(() => (typeof img.decode === 'function' ? img.decode() : null)).catch(() => null)
+    .then(() => (typeof win.createImageBitmap === 'function' ? win.createImageBitmap(img) : img))
+    .then(bitmap => (bitmap && bitmap.width === img.width && bitmap.height === img.height ? bitmap : img), () => img)
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(img), limit)
+    asked.then(picture => { clearTimeout(timer); resolve(picture) })
+  })
+}
 export function loadImages (win, files) {
   if (!files || !files.length) return { images: null, ready: null }
   const images = {}
   const ready = Promise.all(files.map(file => new Promise((resolve, reject) => {
     const img = new win.Image()
-    img.onload = () => { images[file] = img; resolve() }
+    img.onload = () => unpacked(win, img).then(picture => { images[file] = picture; resolve() })
     img.onerror = () => reject(Error('Could not load the picture ' + file))
     img.src = file
   })))

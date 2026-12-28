@@ -1,7 +1,7 @@
 // Rewrites index.html, play.html and the game block of kit/manifest.json from game.toml.
 // Run it after changing the id, title or canvas:   node tools/setup.mjs
 // It never touches the other files under kit/: kit/tests/drift.test.js still fails if one of them changes.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { parseToml } from '../kit/toml.js'
 import { SIZES, isSize, problem } from '../kit/canvas.js'
@@ -10,11 +10,28 @@ const ROOT = new URL('../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8')
 const game = parseToml(read('game.toml'))
 
-if (!/^[a-z0-9][a-z0-9-]*$/.test(game.id || '')) throw Error('game.toml: id must be lowercase letters, digits and dashes')
+if (typeof game.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(game.id)) {
+  throw Error('game.toml: id must be a string of 1–80 lowercase letters, digits or dashes, not starting with a dash')
+}
 if (typeof game.title !== 'string' || !game.title.trim()) throw Error('game.toml: title is missing')
 // Cubby games are 3:2 (the new Buddy's 720x480 screen): one of kit/canvas.js's SIZES. The old 4:3 sizes are refused.
 if (!Array.isArray(game.canvas) || !isSize(game.canvas[0], game.canvas[1])) {
   throw Error(`game.toml: canvas must be ${SIZES.map(([w, h]) => `[${w}, ${h}]`).join(', ')}` + (Array.isArray(game.canvas) && game.canvas.length === 2 ? `. ${problem(game.canvas[0], game.canvas[1])}` : ''))
+}
+
+// A template copy can come with the demo's frozen releases. Never rewrite another game's history.
+const releases = new URL('releases/', ROOT)
+if (existsSync(releases)) {
+  for (const entry of readdirSync(releases, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^\d+\.\d+\.\d+$/.test(entry.name)) throw Error('Unexpected release entry: ' + entry.name)
+    const path = 'releases/' + entry.name + '/manifest.json'
+    const { id } = JSON.parse(read(path))
+    if (id === game.id || (Array.isArray(game.legacy_ids) && game.legacy_ids.includes(id))) continue
+    const hint = id === 'lantern-path'
+      ? 'For a new game, start from a copy without the Lantern Path sample releases. See README.md.'
+      : 'Keep the original id in game.toml for an existing game. Never rewrite a release.'
+    throw Error(`${path} belongs to "${id}", not "${game.id}". ${hint}`)
+  }
 }
 
 const escapeHtml = (text) => text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))

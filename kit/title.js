@@ -1,6 +1,7 @@
 // The version on the title: small, bottom right of the safe middle (kit/canvas.js, so the old Buddy's crop keeps it),
 // and readable on any picture, because every light pixel sits inside a dark outline. Drawn with rectangles; there is
-// no text drawing in a game.
+// no text drawing in a game. A game that is not a store game (a one-off, a present) may leave it off its title by
+// exporting TITLE_VERSION = false from src/game.js; the version is still in VERSION, the code and every release.
 import { safe } from './canvas.js'
 export const LIGHT = '#fff4d6'
 export const DARK = '#1a2412'

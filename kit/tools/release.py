@@ -273,6 +273,8 @@ def feed(root=ROOT):
         return None
     base = 'https://' + found.group(1) + '/'
     game = facts(root)
+    if base == 'https://davidguttman.github.io/cubby-game-starter/' and game_id(root) != 'lantern-path':
+        raise ValueError("Set hostnames in hosting.toml to your game's address; this is the sample game's site")
     listing = {'id': game_id(root), 'title': game['title'], 'kind': 'game', 'manifest_url': base + 'arcade/manifest.json',
                'artwork': base + 'discovery/cover.png', 'attract': base + 'discovery/trailer.webm', 'web_url': base}
     for key in ('tagline', 'teaches', 'ages', 'added'):

@@ -13,18 +13,69 @@ especially "Make it look, sound and play good". This README is how to carry it o
 
 ## Start
 
-You need Node 24+ and Python 3.11+. There is nothing to install: the kit has no dependencies.
+You need Node 24+ and Python 3.11+ to run, test and package the game. The SDK is
+already in `kit/`. No separate Kit checkout, CLI, package install or account is required.
 
 ```
 node --test                      every check: the kit's contract tests (kit/tests/) and the game's (tests/)
-python3 -m http.server 8000      then open http://localhost:8000/ (keys: arrows, Z = A, X = B, Enter = Start)
+python3 -m http.server 8000 --bind 127.0.0.1    open http://127.0.0.1:8000/ (arrows, Z = A, X = B, Enter = Start)
 ```
 
-1. Put your game's id, title and canvas in `game.toml`, then run `node tools/setup.mjs`. The id is
-   permanent: lowercase letters, digits and dashes, and not one already in Cubby's own store.
-2. Fill in `DESIGN.md` before writing code: the named game you start from, the approved mocks, the controls,
+1. **New game only:** use this repository as a template. In your fresh copy, leave out
+   `releases/` or move that folder outside the new project after confirming it contains
+   only Lantern Path snapshots. Never do this when updating an existing game.
+2. Put your game's id, title and canvas in `game.toml`, then run `node tools/setup.mjs`. The id is
+   permanent: 1–80 lowercase letters, digits or dashes, no leading dash. Choose one not already in Cubby's store.
+   Set your first version in both `VERSION` and `src/game.js`. Before building the site,
+   change `hostnames` in `hosting.toml` to **your** address (including the project path,
+   without `https://` or a trailing slash), or the feed would link to the sample.
+3. Fill in `DESIGN.md` before writing code: the named game you start from, the approved mocks, the controls,
    the rules, the skill ladder. Code does not start until every line is filled.
-3. Replace the sample's rules, view, content, pictures and sounds (below). Keep `node --test` green.
+4. Replace the sample's rules, view, content, pictures and sounds (below). Keep `node --test` green.
+
+## Optional multiplayer
+
+Inside `createRules(kit)`, check `kit.multiplayer?.available` and keep solo play
+available on older Cubbies and the plain browser page. Only when the player
+enters Friends, use `const lobby = await kit.multiplayer.open()`. Handle a
+rejected open, including leaving before it finishes. For example, pass the
+game's own callbacks:
+
+```js
+lobby.on('friends', updateRoster) // initial cards immediately, then updates
+lobby.on('code', ({ code, expiresAt }) => showCode(code, expiresAt))
+lobby.on('invite', showInvitation)
+lobby.on('connected', ({ friend, asHost }) => beginMatch(friend, asHost))
+lobby.on('message', receiveMove)
+lobby.on('status', updateStatus)
+lobby.on('ended', endMatch)
+lobby.on('error', handleFailure)
+```
+
+Pair once with `lobby.host()` and `lobby.join(code)` (a six-digit string). For a
+saved friend use `lobby.invite(id)` and let the recipient choose `lobby.accept(id)`
+or `lobby.decline(id)`. Send commands with `lobby.send(json)`. The game owns its
+screens and must validate moves. Call `kit.multiplayer.close()` when leaving
+multiplayer; returning to the title or quitting also closes it.
+The full [multiplayer guide](https://github.com/davidguttman/cubby-arcade/blob/b314d00bbeadcefd27c54e0b0bd5e67058f91c14/docs/game-authoring.md#headless-multiplayer)
+matches the SDK included here.
+
+[Race to 10](kit/examples/turns.js) is a working headless example.
+Run `node --test kit/tests/turns.test.js` locally. In `src/game.js`, use this
+instead of opening a second lobby:
+
+```js
+import { openTurns } from '../kit/examples/turns.js'
+
+async function enterFriends (kit) {
+  const match = await openTurns(kit.multiplayer).catch(() => null)
+  if (!match) return null // unavailable, cancelled or offline: keep solo available
+  return match
+}
+```
+
+After a successful open, use `match.lobby` for pairing and invitations, `match.play(1)` or
+`match.play(2)` to move, and `match.total` to read the shared score.
 
 ## Where things are
 
@@ -155,7 +206,8 @@ python3 kit/tools/release.py build      dist/site: the page, every release, /arc
 Every push runs the tests and the release refusals in CI (`.github/workflows/test.yml`).
 
 Messages inside `kit/` name the commands of the tool it comes from: for `kit install` run
-`node tools/setup.mjs`, and for `kit art cut` run `tools/cut.py`.
+`node tools/setup.mjs`, for `kit art cut` run `tools/cut.py`, and for simulation
+checks (`kit sim`) run `node --test kit/tests/sims.test.js`.
 
 ## License
 

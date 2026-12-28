@@ -18,6 +18,7 @@ export function boot ({ win = globalThis, id, create }) {
   const game = create({
     canvas,
     saves: host.saves,
+    multiplayer: host.multiplayer,
     scratch: word !== null,
     silent: query.has('silent'),
     audio: pageAudio(win),
