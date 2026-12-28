@@ -63,7 +63,7 @@
     "kit/tests/play.test.js": "cc169622ab4bc03076a1b7b388e43adcb1144efd25ac9fdbdd5c4ce04be7ff9f",
     "kit/tests/png.js": "16b58493f0401658342400151e17583add9fd57e5767e74af1194d917ae64dfe",
     "kit/tests/records.test.js": "3086b214e167b5c6ed309b41573329e59940b38a36911febe299d8e1ab121887",
-    "kit/tests/release.test.js": "06616b816bd16bd74a33b28d306300f268cbe66c4f7ec3af277669e977d86f87",
+    "kit/tests/release.test.js": "ba65509564f4757e6cd3d9fe12291cea4bb5ee9a7859c9d76484c152bd246a5e",
     "kit/tests/sims.js": "be84751ed16df3fd2f430d7f7c399353e818891006d94997efb57ede1f0f4785",
     "kit/tests/sims.test.js": "79de13daa41897c06b4d9f5627b75735f73599de340c030ba0fb17e1ccda4431",
     "kit/tests/sound.test.js": "33e95683cffac7eee4d56e9bc5e743d9d69f2a5651f0683543cd37fd693ced3f",
@@ -76,7 +76,7 @@
     "kit/toml.js": "c0b2b5c93b72fa83ac712d01e9a182b7f56a04df11fbfcb2f617165958cd3818",
     "kit/tools/cubby_manifest.py": "23f49e07eee4ce398ac1d9728567e7f88fd285f1beaaa325a00fc5ac1a10df51",
     "kit/tools/publish.py": "4d638b94aa8bca0a6d37e5a68ec1a904228ed5a27670240d2ed150b6b9deb344",
-    "kit/tools/release.py": "6687a3c9c1ff2a76f4090ca996aad8a28a2c2ae0660bfe70b41648fefe9b2df6",
+    "kit/tools/release.py": "7d1156bcf49e8d195eba84845a9eaeed19bade33ff8fd5c7e87e71cbde0d43de",
     "play.html": "2cea331fefafdcd66d8a0fe90bd19f48a68eaaf1252b1a5b6d4beae29b54dc98"
   }
 }

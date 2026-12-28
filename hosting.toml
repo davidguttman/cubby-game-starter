@@ -1,6 +1,6 @@
 # What this game needs from whatever static host serves it (GitHub Pages, Netlify, Cloudflare Pages,
-# Render, your own server). Nothing reads this file automatically except the test that checks it:
-# copy the build command, the publish folder and the header rules into your host's settings.
+# Render, your own server). The build reads hostnames to write feed.json. Copy the build
+# command, the publish folder and the header rules into your host's settings.
 # Without the Access-Control block, Cubby's store cannot install the game. Without no-transform, a CDN
 # rewrites pictures and the store's checksums fail.
 service = "lantern-path"                  # your host's name for the site; only for you
