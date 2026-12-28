@@ -1,13 +1,13 @@
 {
   "source": "cubby-arcade runtime/core",
-  "commit": "8d292d89f1fb95fe5c49da36df7182374e80df77",
-  "date": "2026-11-21T08:29:03-08:00",
+  "commit": "b314d00bbeadcefd27c54e0b0bd5e67058f91c14",
+  "date": "2026-12-28T08:59:01-08:00",
   "files": {
-    "preferences.js": "8fd27c4e96faa3690caeb6600c6a991ea9b2e9832dedd3c21f5548f2ff935962",
-    "input.js": "e815bdd22f564eb89561da53d1390df3031df712c8319393e1241a44308e85fa",
-    "platform.js": "b0e975c893ad686868f94df92f4e48f5bf9954d91971b6e41f1b8520b75f6248",
-    "sdk.js": "031a92050f04bbacd5072a74c325013333f2acee8c35d9cd3ad4fe884455f628",
+    "preferences.js": "798a64d7c741b93b00bd3a0e96a125d85066c8967498c3da08c649c586554e89",
+    "input.js": "b3e6a4e4354e56ba4db3376b3215265d5de0aa5251f15b679e047d30dfd3daf7",
+    "platform.js": "6e39fbdd5c712693a8881b855e56026ae591757356cb83baa7f21805adc5e071",
+    "sdk.js": "922f8763e2e506ebe138c9b42312b67b51054e24d501199f43a1dd983afbdc45",
     "screen.css": "fbb4b4ecc9e89a5b6f7313a517ba8b273e47b5dfbd877d1af6caf6066b874877",
-    "../tools/cubby_manifest.py": "f49fbd0e69d8f9e2d17689454e0d0851cf9484575b58417b84b138afefa860d4"
+    "../tools/cubby_manifest.py": "23f49e07eee4ce398ac1d9728567e7f88fd285f1beaaa325a00fc5ac1a10df51"
   }
 }

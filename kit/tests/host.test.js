@@ -5,11 +5,12 @@ import { runBot } from '../bot.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
-import { create } from '../main.js'
+import { create, parts } from '../main.js'
+import { assemble } from '../runtime.js'
 import { boot } from '../cubby.js'
 import { boot as browserBoot, KEYS } from '../browser.js'
 import { STEP } from '../loop.js'
-import { read, stubCanvas } from './stub.js'
+import { read, stubCanvas, tap } from './stub.js'
 import { standInCard, settle } from './soundcard.js'
 import { attachCapture } from '../capture.js'
 
@@ -82,8 +83,10 @@ test('play.html loads Cubby\'s host files from kit/core/, in order, and hands ov
 })
 
 test('Cubby\'s real sdk.js accepts the game, and its input reaches the game\'s press and release', () => {
-  const { game, key, win } = cubby()
+  const { game, key, win, host } = cubby()
   assert.equal(typeof win.HandheldSDK.createGameHost, 'function')
+  assert.equal(typeof host.multiplayer.open, 'function')
+  assert.equal(host.multiplayer.available, false, 'solo works even on a host without Friends')
   assert.equal(game.state.running, true); assert.equal(game.state.screen, 'title')
   key('keydown', 'KeyZ'); game.tick(STEP) // Cubby's default key for A
   assert.equal(game.state.screen, 'game', 'A from Cubby\'s input starts the game')
@@ -97,6 +100,33 @@ test('the real sdk.js refuses a game with no release, so the check means somethi
   const host = win.HandheldSDK.createGameHost({ platform: win.HandheldPlatform.createPlatform({}), gameId: id })
   assert.throws(() => host.start({ press () {}, stop () {}, wake () {} }), /press\(button\) and release\(button\)/)
   host.dispose()
+})
+
+test('multiplayer reaches the rules unopened and closes on title or quit, not pause', () => {
+  const { win } = fakeWindow()
+  const actions = []
+  const multiplayer = { available: true, open: () => actions.push('open'), close: () => actions.push('close') }
+  win.HandheldPlatform = { createPlatform: () => ({}) }
+  win.HandheldSDK = { createGameHost: () => ({ multiplayer, input: { attachPointer () {} }, start () {} }) }
+  let kit
+  const rules = { ...parts.game, createRules (k) { kit = k; return parts.game.createRules(k) } }
+  const make = (opts) => assemble({ ...parts, game: rules }, { ...opts, scratch: true, frames: null })
+  const { game } = boot({ win, id, create: make })
+  assert.equal(kit.multiplayer, multiplayer)
+  game.jump('start')
+  assert.deepEqual(actions, [], 'no networking just from playing solo')
+  kit.multiplayer.open()
+  tap(game, 'start'); tap(game, 'b')
+  game.stop(); game.wake()
+  assert.deepEqual(actions, ['open'], 'pausing keeps the connection')
+  tap(game, 'start'); tap(game, 'right'); tap(game, 'a')
+  assert.deepEqual(actions, ['open', 'close'])
+  game.jump('start')
+  kit.multiplayer.open()
+  kit.title()
+  assert.deepEqual(actions, ['open', 'close', 'open', 'close'])
+  make({})
+  assert.equal(kit.multiplayer, null, 'a standalone game needs no Friends service')
 })
 
 test('Cubby\'s system menu stops the game and closing it wakes the game', () => {
@@ -305,7 +335,7 @@ test('both pages make one sound card and give the game the real player on it', a
   assert.equal(browser().game.audio.context, undefined, 'a browser with no sound card gets the silent stand-in')
 })
 
-test('on both pages a browser that holds sound until a press gets it on the first press, and never on the way out', async () => {
+test('on both pages a browser that holds sound until a press gets it on the first press; leaving, Cubby stays silent and the browser page, which stays on its title, plays it', async () => {
   for (const make of [cubby, browser]) {
     const { game, card, key, allow } = withCard(withPrepare(make), { blocked: true })
     const tap = (code) => { key('keydown', code); game.tick(STEP); key('keyup', code); game.tick(STEP) }
@@ -315,10 +345,24 @@ test('on both pages a browser that holds sound until a press gets it on the firs
     assert.equal(card.state, 'running', 'the first press opens it')
     tap('Enter'); tap('ArrowRight'); const mark = card.record.calls.length
     tap('KeyZ'); await settle(); game.tick(2000); await settle()
-    assert.equal(game.state.quits, 1)
-    assert.ok(!card.record.calls.slice(mark).includes('resume'), 'the press that leaves must not open the sound card')
-    assert.equal(card.state, 'suspended')
+    assert.equal(game.state.quits, 1); assert.equal(game.state.screen, 'title')
+    if (make === cubby) {
+      assert.ok(!card.record.calls.slice(mark).includes('resume'), 'the press that leaves must not open the sound card: Cubby is going to its shelf')
+      assert.equal(card.state, 'suspended')
+    } else {
+      assert.equal(card.state, 'running', 'nobody took the game away, so the title it is left on has its sound')
+      assert.equal(game.audio.wanted, 'title', 'and its music is asked for again, from the beginning')
+    }
   }
+})
+
+test('the browser page: a page around it that takes the game away (it cancels handheld:quit) gets silence, like Cubby', async () => {
+  const { game, card, key, win } = withCard(withPrepare(browser))
+  const dispatch = win.dispatchEvent; win.dispatchEvent = (event) => { dispatch(event); return event.type !== 'handheld:quit' } // false: cancelled
+  const tap = (code) => { key('keydown', code); game.tick(STEP); key('keyup', code); game.tick(STEP) }
+  await settle(); tap('KeyZ'); await settle()
+  tap('Enter'); tap('ArrowRight'); tap('KeyZ'); await settle(); game.tick(2000); await settle()
+  assert.equal(game.state.quits, 1); assert.equal(card.state, 'suspended')
 })
 
 test('?silent reaches the sound card on both pages; ?capture records on the browser page only', async () => {

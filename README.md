@@ -26,6 +26,38 @@ python3 -m http.server 8000      then open http://localhost:8000/ (keys: arrows,
    the rules, the skill ladder. Code does not start until every line is filled.
 3. Replace the sample's rules, view, content, pictures and sounds (below). Keep `node --test` green.
 
+## Optional multiplayer
+
+Inside `createRules(kit)`, check `kit.multiplayer?.available` and keep solo play
+available on older Cubbies and the plain browser page. Only when the player
+enters Friends, use `const lobby = await kit.multiplayer.open()`. Handle a
+rejected open, including leaving before it finishes. For example, pass the
+game's own callbacks:
+
+```js
+lobby.on('friends', updateRoster) // initial cards immediately, then updates
+lobby.on('code', ({ code, expiresAt }) => showCode(code, expiresAt))
+lobby.on('invite', showInvitation)
+lobby.on('connected', ({ friend, asHost }) => beginMatch(friend, asHost))
+lobby.on('message', receiveMove)
+lobby.on('status', updateStatus)
+lobby.on('ended', endMatch)
+lobby.on('error', handleFailure)
+```
+
+Pair once with `lobby.host()` and `lobby.join(code)` (a six-digit string). For a
+saved friend use `lobby.invite(id)` and let the recipient choose `lobby.accept(id)`
+or `lobby.decline(id)`. Send commands with `lobby.send(json)`. The game owns its
+screens and must validate moves. Call `kit.multiplayer.close()` when leaving
+multiplayer; returning to the title or quitting also closes it.
+See **Headless multiplayer** in Cubby Arcade's `docs/game-authoring.md`.
+
+[Race to 10](kit/examples/turns.js) is a working headless example.
+Run `node --test kit/tests/turns.test.js` locally. From a game's rules call
+`const match = await openTurns(kit.multiplayer)` instead of opening a second
+lobby. Use `match.lobby` for pairing and invitations, `match.play(1)` or
+`match.play(2)` to move, and `match.total` to read the shared score.
+
 ## Where things are
 
 | Path | What it is |

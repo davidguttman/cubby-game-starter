@@ -152,6 +152,24 @@ test('a second player sees no save', () => {
   const two = make(); tap(two.game, 'a')
   assert.deepEqual(still(two.game.state), still(fresh), 'another player\'s store is empty, so their game is new')
 })
+// A view may keep a title press for itself (titlePress): an attract reel goes back to its title card on the first press.
+test('a title that keeps a press for itself still starts: A, and at most A again, however long the title has been up', () => {
+  assert.ok(parts.draw.titlePress === undefined || typeof parts.draw.titlePress === 'function', 'titlePress is a function or left out')
+  for (const wait of [0, 3000, 20000, 45000, 100000]) {
+    const { game } = make()
+    game.tick(wait); tap(game, 'a')
+    if (game.state.screen === 'title') { assert.equal(typeof parts.draw.titlePress, 'function', 'only a view with titlePress may keep a press'); game.tick(STEP * 20); tap(game, 'a') }
+    assert.equal(game.state.screen, 'game', `after ${wait} ms on the title`)
+  }
+})
+test('a press the view keeps does not start the game, and is reported', () => {
+  let keep = true; const seen = []
+  const { game } = make({}, { ...parts, draw: { ...parts.draw, titlePress: (button) => { seen.push(button); return keep } } })
+  tap(game, 'a'); tap(game, 'b')
+  assert.equal(game.state.screen, 'title'); assert.deepEqual(seen, ['a', 'b'])
+  keep = false; tap(game, 'b'); assert.equal(game.state.screen, 'title', 'a press not kept is the kit\'s again: B does not start')
+  tap(game, 'a'); assert.equal(game.state.screen, 'game')
+})
 
 // ---- check 3 (the part that needs the game running): only the four controls
 
@@ -177,9 +195,15 @@ test('the version is the same in VERSION and in the code, and looks like 1.2.3',
   assert.equal(make().game.version, G.VERSION)
 })
 
-test('the title shows the version: small, bottom right of the safe middle, light inside a dark outline', () => {
+// A game may leave the version off its title, but only by saying so: export const TITLE_VERSION = false.
+const SHOWN = G.TITLE_VERSION !== false
+const backed = (canvas, unit, cells) => cells.every(([cx, cy]) => canvas.rects.some(r => r.color === DARK && r.alpha === 1 && r.x === cx - unit && r.y === cy - unit && r.w === unit * 3 && r.h === unit * 3))
+
+test('the title shows the version: small, bottom right of the safe middle, light inside a dark outline (or none, when the game says TITLE_VERSION = false)', () => {
   const { game, canvas } = make(); game.tick(STEP)
   const { unit, cells, x, y, w, h } = versionLayout(G.VERSION, W, H)
+  assert.ok(G.TITLE_VERSION === undefined || typeof G.TITLE_VERSION === 'boolean', 'TITLE_VERSION is true, false or left out')
+  if (!SHOWN) { assert.ok(!backed(canvas, unit, cells), 'the game said no version on the title, and one is drawn'); return }
   const light = canvas.rects.filter(r => r.color === LIGHT && r.w === unit && r.h === unit && r.alpha === 1)
   for (const [cx, cy] of cells) assert.ok(light.some(r => r.x === cx && r.y === cy), `the cell at ${cx},${cy} is lit`)
   assert.ok(cells.length >= G.VERSION.length * 3, 'every numeral is there')
@@ -199,7 +223,8 @@ test('the version is on the title every time the title comes back', () => {
   const { game, canvas } = make(); game.jump(MID); game.tick(STEP)
   tap(game, 'start'); tap(game, 'right'); tap(game, 'a')
   canvas.clear(); game.tick(STEP)
-  const { cells } = versionLayout(G.VERSION, W, H)
+  const { unit, cells } = versionLayout(G.VERSION, W, H)
+  if (!SHOWN) { assert.ok(!backed(canvas, unit, cells), 'the game said no version on the title, and one came back with it'); return }
   assert.equal(canvas.rects.filter(r => r.color === LIGHT).slice(-cells.length).length, cells.length)
 })
 

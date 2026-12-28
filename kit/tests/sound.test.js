@@ -104,6 +104,21 @@ test('each screen plays its own track, the title\'s before any press, and no sou
   }
 })
 
+test('the player says where the music is by the sound card\'s clock, inside the loop once it has gone round; nothing while none sounds', async () => {
+  const { game, audio, card } = wired(parts)
+  assert.equal(audio.position, null, 'nothing sounds before the game starts')
+  game.start(); game.tick(STEP * 2); await settle()
+  if (!TRACKS.title) { assert.equal(audio.position, null); return }
+  const def = TRACKS.title; const began = card.currentTime
+  assert.deepEqual(audio.position, { name: 'title', ms: 0 })
+  card.currentTime = began + 0.5; assert.equal(Math.round(audio.position.ms), 500)
+  if (def.loop !== false && def.loopEnd) {
+    const from = def.loopStart || 0; const round = def.loopEnd - from
+    card.currentTime = began + def.loopEnd + round + 0.25 // twice round and a quarter of a second
+    assert.equal(Math.round(audio.position.ms), Math.round((from + 0.25) * 1000), 'the place is inside the loop, not past the end of the file')
+  }
+})
+
 test('every sound the rules ask for reaches the sound log with its game time', async () => {
   const asked = []
   const game = {
@@ -161,6 +176,54 @@ test('nothing wakes the sound card on the way out, and the next press brings it 
   assert.equal(out.again, 'running', 'the next press brings sound back')
 })
 
+test('a host that keeps the game on screen after leaving (onQuit answers false) has the title\'s music back with nothing pressed', async () => {
+  const { game, card, audio } = wired(parts, { onQuit: () => false })
+  game.start(); game.tick(STEP); tap(game, 'a'); await settle()
+  tap(game, 'start'); tap(game, 'right'); tap(game, 'a'); await settle(); game.tick(STEP); await settle()
+  assert.equal(game.state.quits, 1); assert.equal(game.state.screen, 'title')
+  assert.equal(audio.state, 'running'); assert.equal(card.state, 'running', 'the title is what is looked at now: it sounds')
+  if (TRACKS.title) assert.equal(audio.playing, 'title', 'and its music plays again')
+})
+
+test('no tune starts until every sound file is in, so nothing is still arriving behind a title cut to its score', async () => {
+  const files = soundFiles({ SOUNDS, TRACKS }); if (!TRACKS.title || files.length < 2) return
+  const held = []; const last = files.filter(file => file !== TRACKS.title.file).pop()
+  const slow = (file) => (file === last ? new Promise(resolve => held.push(() => resolve(Object.assign(new ArrayBuffer(8), { file })))) : Promise.resolve(Object.assign(new ArrayBuffer(8), { file })))
+  const { game, audio } = wired(parts, { files: slow })
+  game.start(); game.tick(STEP); await settle(); game.tick(STEP); await settle()
+  assert.equal(audio.loaded, false); assert.equal(audio.wanted, 'title'); assert.equal(audio.playing, null, 'the title\'s own file is in, and it still waits for the last one')
+  assert.equal(audio.position, null, 'so a picture that follows the score has not begun')
+  held.forEach(open => open()); await settle(); game.tick(STEP); await settle()
+  assert.equal(audio.loaded, true); assert.equal(audio.playing, 'title', 'the last file arrived: the title plays')
+})
+
+test('a sound card that refuses to carry on after a pause is asked again until it does, and never while the game wants quiet', async () => {
+  const card = standInCard(); const resume = card.resume; let refuse = false
+  card.resume = () => (refuse ? (card.record.calls.push('resume'), Promise.reject(Error('busy'))) : resume())
+  const { game, audio } = wired(parts, { card })
+  game.start(); game.tick(STEP); tap(game, 'a'); await settle()
+  tap(game, 'start'); await settle(); assert.equal(card.state, 'suspended')
+  refuse = true; game.press('b'); game.tick(STEP); game.release('b'); await settle() // carried on with no unlock from a press: the host's menu closing is like this
+  assert.equal(audio.state, 'running'); assert.equal(card.state, 'suspended', 'the card refused')
+  const asked = () => card.record.calls.filter(c => c === 'resume').length; const before = asked()
+  for (let i = 0; i < 40; i++) game.tick(STEP); await settle()
+  assert.ok(asked() > before, 'it was asked again while the game ran')
+  refuse = false
+  for (let i = 0; i < 40; i++) game.tick(STEP); await settle()
+  assert.equal(card.state, 'running', 'and carried on when it could'); const done = asked()
+  for (let i = 0; i < 200; i++) game.tick(STEP); await settle()
+  assert.equal(asked(), done, 'a card that runs is left alone')
+  // WebKit's own word for a card stopped from outside
+  tap(game, 'start'); await settle(); card.state = 'interrupted'; tap(game, 'b'); await settle()
+  assert.equal(card.state, 'running', 'an interrupted card is asked to carry on too')
+  // refused for good: the asking stops
+  tap(game, 'start'); await settle(); refuse = true; game.press('b'); game.tick(STEP); game.release('b'); await settle(); const from = asked()
+  for (let i = 0; i < 3000; i++) game.tick(STEP); await settle(); const most = asked()
+  assert.ok(most - from <= 21, 'bounded: ' + (most - from))
+  for (let i = 0; i < 600; i++) game.tick(STEP); await settle()
+  assert.equal(asked(), most)
+})
+
 test('capture sends the whole mix to the recording and connects nothing to the speakers', async () => {
   const { game, card, record, audio } = wired(parts, { capture: true })
   game.start(); game.tick(STEP)
@@ -187,9 +250,25 @@ test('silent runs everything at no volume', async () => {
 
 test('the files the game ships are the ones the player loads', async () => {
   const { game, record, audio } = wired(parts, { files: shipped })
-  game.start(); await audio.ready
-  assert.deepEqual(record.decoded.sort(), soundFiles(SND).sort())
+  game.start(); await audio.ready; await settle()
+  const all = soundFiles(SND), effects = soundFiles({ SOUNDS: SND.SOUNDS, TRACKS: {} })
+  assert.ok(record.decoded.every(file => all.includes(file)), 'nothing is decoded that the game does not ship')
+  assert.ok(effects.every(file => record.decoded.includes(file)), 'every recorded effect is decoded at once')
   assert.deepEqual(audio.missing, [])
+})
+
+test('only the music playing is held decoded: a track given way is let go, and decoded again if it comes back', async () => {
+  const card = standInCard({ state: 'running' })
+  const tracks = { a: { file: 'audio/a.mp3', loop: true }, b: { file: 'audio/b.mp3', loop: true } }
+  const audio = createAudio({ context: card, sounds: {}, tracks, fetchTrack: (file) => Promise.resolve(Object.assign(new ArrayBuffer(8), { file })) })
+  audio.start(); await audio.ready; await settle()
+  assert.deepEqual(audio.decoded, [], 'nothing is decoded before a track is wanted')
+  audio.track('a'); await settle(); await settle()
+  assert.equal(audio.playing, 'a'); assert.deepEqual(audio.decoded, ['audio/a.mp3'])
+  audio.track('b'); await settle(); await settle()
+  assert.equal(audio.playing, 'b'); assert.deepEqual(audio.decoded, ['audio/b.mp3'], 'a is let go once b sounds (its fading source keeps its own samples)')
+  audio.track('a'); await settle(); await settle()
+  assert.equal(audio.playing, 'a'); assert.deepEqual(card.record.decoded.filter(f => f === 'audio/a.mp3').length, 2, 'decoded again from the kept bytes')
 })
 
 test('a track with stems starts every stem at the same moment, and layers change only on a bar line', async () => {

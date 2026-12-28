@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" href="data:,">
+<!-- The Cubby Arcade entry. Written from game.toml by tools/setup.mjs: change game.toml and run `node tools/setup.mjs`, never this file.
+     kit/core/ holds Cubby's own host files, untouched (kit/core/CORE.json names the commit).
+     Cubby adds its own system menu and on-screen pad; the game has neither. -->
+<link rel="stylesheet" href="kit/core/screen.css">
+<!-- The canvas keeps the game's own shape, 360 by 240 (3:2 since kit 0.10.0; a game made before keeps its 4:3), never stretched.
+     Cubby's own frame (object-fit) then fills the new Buddy's 3:2 screen, or crops the sides to the safe middle on the old Buddy. -->
+<style>
+canvas#screen{width:min(100vw,calc(100vh * 360 / 240));width:min(100vw,calc(100dvh * 360 / 240));height:auto;aspect-ratio:360/240}
+body:has(.game-controls:not([hidden])) canvas#screen{width:min(94vw,calc((100vh - var(--game-controls-height) - var(--controls-bottom) - 32px) * 360 / 240));width:min(94vw,calc((100dvh - var(--game-controls-height) - var(--controls-bottom) - 32px) * 360 / 240))}
+</style>
+<canvas id="screen" width="360" height="240"></canvas>
+<script src="kit/core/preferences.js"></script>
+<script src="kit/core/input.js"></script>
+<script src="kit/core/platform.js"></script>
+<script src="kit/core/sdk.js"></script>
+<script type="module">
+import { boot } from './kit/cubby.js';
+import { create } from './kit/main.js';
+boot({ id: 'lantern-path', create });
+</script>
+</html>

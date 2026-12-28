@@ -34,6 +34,7 @@ export function assemble (parts, opts = {}) {
   const {
     canvas = null, // where to draw; null draws nothing (tests of rules alone)
     saves = null, // the host's store: get(key) set(key, value) remove(key)
+    multiplayer = null, // opt-in Cubby Friends service, absent on a plain page
     random = null, // a function like Math.random; overrides seed
     seed = null, // a number: the same seed gives the same game
     silent = false, // every sound runs, at no volume
@@ -44,7 +45,7 @@ export function assemble (parts, opts = {}) {
     now = null, // () => the time in ms, from the host, for the start and end of a run record; the kit reads no clock itself
     images = null, // the pictures src/art.js names, as { file: image }, loaded by the host; null draws stand-ins
     audio = null, // the sound player, or a function that makes one from { sounds, tracks, scale, silent, capture }; the silent stand-in when left out
-    onQuit = null, // called once when the player leaves from the pause menu
+    onQuit = null, // called once when the player leaves from the pause menu; a host that keeps the game on screen (it has no shelf to go to) returns false
     frames = browserFrames() // { request, cancel } for the frame loop; null means the caller ticks
   } = opts
   if (!VERSION_FORM.test(G.VERSION)) throw Error(`VERSION must look like 1.2.3, not "${G.VERSION}"`)
@@ -72,7 +73,7 @@ export function assemble (parts, opts = {}) {
   let playing = false // the rules have a game going
   let S = null // the save the rules are playing on
   let quiet = false // left from the menu: sound stays off until the next press
-  let begun = false; let quits = 0
+  let begun = false; let quits = 0; let painted = 0
   let track = titleTrack; let heard = null
   let layers = null; let heardLayers = null // how many stems of a stems track sound (src/sounds.js); null: all
   const sent = new Set() // buttons the rules have been told are down
@@ -102,6 +103,7 @@ export function assemble (parts, opts = {}) {
 
   const kit = {
     random: random || rng(theSeed),
+    multiplayer,
     clock,
     scenes,
     content: C,
@@ -135,6 +137,7 @@ export function assemble (parts, opts = {}) {
   }
   function toTitle () {
     fence()
+    multiplayer?.close() // also cancels an open that has not finished
     clock.reset(); scenes.clear() // a half-played scene cannot wake later
     playing = false; paused = null; screen = 'title'; track = titleTrack; layers = null
     emit({ t: 'title' })
@@ -147,7 +150,9 @@ export function assemble (parts, opts = {}) {
     syncSound()
     records.end('quit')
     quits++; emit({ t: 'quit' })
-    if (onQuit) onQuit()
+    // A host that is taking the game away (Cubby, going to its shelf) gets silence until the next press. One that says it
+    // is not (false) leaves the title on screen, and a title left alone plays: its music comes back, from the beginning.
+    if (onQuit && onQuit() === false) { quiet = false; syncSound() }
   }
 
   function press (button) {
@@ -163,7 +168,13 @@ export function assemble (parts, opts = {}) {
       else emit({ t: 'nope', button }) // a button with nothing to do says so; the view may shake
       return
     }
-    if (screen === 'title') { if (button === 'a' || button === 'start') enter(saver.load().save); else emit({ t: 'nope', button }); return }
+    if (screen === 'title') {
+      // A view whose title plays something (an attract reel) may keep a press for itself: titlePress(button) true means
+      // "that press brought my title card back, it did not start the game". The next one is asked afresh.
+      if (typeof D.titlePress === 'function' && D.titlePress(button) === true) { emit({ t: 'title-press', button }); return }
+      if (button === 'a' || button === 'start') enter(saver.load().save); else emit({ t: 'nope', button })
+      return
+    }
     if (button === 'start') { fence(); paused = { cursor: 0 }; syncSound(); emit({ t: 'pause' }); return }
     sent.add(button)
     rules.press(button)
@@ -186,14 +197,15 @@ export function assemble (parts, opts = {}) {
   const art = createArt(ART, images)
   function paint () {
     const live = sound.state === 'running'
+    if (live && sound.tend && ++painted % 30 === 0) sound.tend() // a sound card that did not carry on after a pause is asked again
     if (live && heard !== track) { sound.track(track, clock.now); heard = track }
     if (live && heardLayers !== layers && sound.layers) { if (layers !== null) sound.layers(layers, clock.now); heardLayers = layers }
     for (const name of queue.splice(0)) if (live) sound.play(name, clock.now)
     const events = fresh; fresh = []
     if (!ctx) return
-    const frame = { screen, paused: paused ? { cursor: paused.cursor } : null, time: clock.now, W, H, safe: SAFE, version: G.VERSION, save: S, play: playing ? rules.state : null, events, art, trailer, hint: playing && !paused ? hints.current : null }
+    const frame = { screen, paused: paused ? { cursor: paused.cursor } : null, time: clock.now, W, H, safe: SAFE, version: G.VERSION, save: S, play: playing ? rules.state : null, events, art, trailer, music: (capture || trailer) ? false : (sound.position || null), hint: playing && !paused ? hints.current : null }
     D.draw(ctx, frame)
-    if (screen === 'title') drawVersion(ctx, G.VERSION, W, H)
+    if (screen === 'title' && G.TITLE_VERSION !== false) drawVersion(ctx, G.VERSION, W, H) // on unless the game says TITLE_VERSION = false
     if (paused) (D.drawPause || drawPause)(ctx, frame)
   }
   const loop = createLoop({ step, after: paint, frames })
